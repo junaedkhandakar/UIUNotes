@@ -3,215 +3,220 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Junaed's Exam Notes</title>
+<title>Junaed's Notes &mdash; MAD</title>
+<meta name="description" content="Mobile Application Development notes: Git, JavaScript, TypeScript, React Native, NestJS and solved exam papers.">
 <style>
 :root {
   --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
-  --radius: 10px;
-  --bg: #0f1117;
-  --surface-0: #0f1117;
-  --surface-1: #161b22;
-  --surface-2: #1e2631;
-  --border: rgba(255,255,255,0.08);
-  --border-strong: rgba(255,255,255,0.14);
-  --text-primary: #e6edf3;
-  --text-secondary: #8b949e;
-  --text-muted: #6e7681;
-  --bg-accent: rgba(56,139,253,0.10);
-  --border-accent: rgba(56,139,253,0.35);
-  --text-accent: #79c0ff;
-  --bg-success: rgba(46,160,67,0.10);
-  --border-success: rgba(46,160,67,0.30);
-  --text-success: #7ee787;
-  --bg-warning: rgba(187,128,9,0.10);
-  --border-warning: rgba(187,128,9,0.30);
-  --text-warning: #e3b341;
-  --bg-danger: rgba(248,81,73,0.12);
-  --border-danger: rgba(248,81,73,0.30);
-  --text-danger: #ff7b72;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+  --radius: 16px;
+  --bg: #f7f6f2;
+  --surface: #ffffff;
+  --surface-2: #f0eee8;
+  --border: rgba(20, 22, 30, 0.10);
+  --border-strong: rgba(20, 22, 30, 0.24);
+  --text: #16181d;
+  --text-2: #4d5560;
+  --muted: #7a828c;
+  --accent: #2f5bd7;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1116;
+    --surface: #151a22;
+    --surface-2: #1b212b;
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.22);
+    --text: #e9edf3;
+    --text-2: #a0a9b6;
+    --muted: #727b88;
+    --accent: #7fa8ff;
+  }
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { background: var(--bg); color: var(--text-primary); font-family: var(--font-sans); min-height: 100vh; }
-body { padding: 2rem 1.25rem 4rem; max-width: 720px; margin: 0 auto; }
-
-/* header */
-.header { margin-bottom: 2.5rem; }
-.header h1 { font-size: 22px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
-.header p  { font-size: 13px; color: var(--text-muted); }
-.badge {
-  display: inline-block; font-size: 10px; font-weight: 600;
-  padding: 2px 8px; border-radius: 20px; margin-left: 8px;
-  vertical-align: middle; letter-spacing: 0.03em;
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  min-height: 100vh;
+  padding: env(safe-area-inset-top, 0px) 1.25rem calc(3rem + env(safe-area-inset-bottom, 0px));
 }
-.badge-blue   { background: var(--bg-accent);   border: 0.5px solid var(--border-accent);   color: var(--text-accent); }
-.badge-green  { background: var(--bg-success);  border: 0.5px solid var(--border-success);  color: var(--text-success); }
-.badge-yellow { background: var(--bg-warning);  border: 0.5px solid var(--border-warning);  color: var(--text-warning); }
-.badge-red    { background: var(--bg-danger);   border: 0.5px solid var(--border-danger);   color: var(--text-danger); }
+.wrap { max-width: 920px; margin: 0 auto; padding-top: clamp(2rem, 7vw, 4rem); }
 
-/* section label */
-.section-label {
-  font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
-  color: var(--text-muted); text-transform: uppercase;
-  margin-bottom: 0.65rem; margin-top: 2rem;
+.back {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 15px; font-weight: 600; text-decoration: none;
+  transition: border-color .16s ease, color .16s ease;
 }
+.back:hover { border-color: var(--border-strong); color: var(--text); }
 
-/* cards */
-.cards { display: flex; flex-direction: column; gap: 10px; }
+header { margin: 2.25rem 0 2.5rem; }
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px; font-weight: 600; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--accent);
+}
+h1 {
+  margin-top: 0.7rem;
+  font-size: clamp(30px, 8vw, 52px);
+  font-weight: 700; letter-spacing: -0.03em; line-height: 1.08;
+}
+.lede { margin-top: 0.9rem; max-width: 50ch; font-size: 18px; color: var(--text-2); }
+
+.group { margin-top: 2.5rem; }
+.group-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 12px; padding-bottom: 0.6rem; margin-bottom: 0.9rem;
+  border-bottom: 1px solid var(--border);
+}
+.group-head h2 {
+  font-family: var(--font-mono);
+  font-size: 12px; font-weight: 600; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--muted);
+}
+.group-head span { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+
+.cards { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 700px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 .card {
-  display: block; text-decoration: none;
-  background: var(--surface-1);
-  border: 0.5px solid var(--border);
+  display: flex; flex-direction: column; gap: 0.55rem;
+  padding: 1.3rem;
   border-radius: var(--radius);
-  padding: 1rem 1.1rem;
-  transition: border-color 0.15s, background 0.15s, transform 0.12s;
-  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  text-decoration: none;
+  transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease;
 }
-.card:hover {
-  background: var(--surface-2);
+.card:hover, .card:focus-visible {
   border-color: var(--border-strong);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.45);
 }
-.card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-.card-title { font-size: 14px; font-weight: 500; color: var(--text-primary); }
-.card-arrow { font-size: 14px; color: var(--text-muted); }
-.card:hover .card-arrow { color: var(--text-accent); }
-.card-desc { font-size: 12.5px; color: var(--text-secondary); line-height: 1.55; }
-.card-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.title { font-size: 20px; font-weight: 650; letter-spacing: -0.015em; line-height: 1.3; color: var(--text); }
+.pill {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 11.5px; padding: 3px 9px; border-radius: 999px;
+  background: var(--surface-2); color: var(--muted); white-space: nowrap;
+}
+.desc { font-size: 15px; line-height: 1.6; color: var(--text-2); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 0.7rem; }
 .tag {
-  font-size: 10.5px; padding: 2px 7px; border-radius: 20px;
-  border: 0.5px solid var(--border); color: var(--text-muted);
-  background: var(--surface-2); font-family: var(--font-mono);
+  font-family: var(--font-mono);
+  font-size: 11.5px; padding: 3px 9px; border-radius: 999px;
+  border: 1px solid var(--border); color: var(--muted);
 }
 
-/* divider */
-hr { border: none; border-top: 0.5px solid var(--border); margin: 2rem 0; }
+footer {
+  margin-top: 3.5rem; padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  font-size: 13px; color: var(--muted);
+}
 
-/* footer */
-.footer { margin-top: 3rem; font-size: 11.5px; color: var(--text-muted); text-align: center; }
+@media (max-width: 600px) {
+  .lede { font-size: 16.5px; }
+  .card { padding: 1.15rem; }
+  .title { font-size: 19px; }
+}
 </style>
 </head>
 <body>
-<!-- uiunotes:back-home:start -->
-<a href="../../index.html" class="uiunotes-back-home" aria-label="Back to home">&#8592; Home</a>
-<style>
-.uiunotes-back-home{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;background:#161b22;color:#e6edf3;border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 18px rgba(0,0,0,.35);font:600 14px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;text-decoration:none;opacity:.92;transition:opacity .15s,transform .12s}
-.uiunotes-back-home:hover{opacity:1;transform:translateY(-1px)}
-@media (max-width:600px){.uiunotes-back-home{right:12px;bottom:12px;padding:12px 18px;font-size:15px}}
-</style>
-<!-- uiunotes:back-home:end -->
+<div class="wrap">
 
+  <a class="back" href="../../index.html">&#8592; All notes</a>
 
-<div class="header">
-  <h1>📚 Exam Notes <span class="badge badge-blue">UIU · CSE</span></h1>
-  <p>All study notes in one place — click any card to open.</p>
+  <header>
+    <p class="eyebrow">CSE 4181 &middot; MAD</p>
+    <h1>Junaed's Notes</h1>
+    <p class="lede">Mobile Application Development, start to finish. Five notes covering the languages, the frameworks and the solved exam papers.</p>
+  </header>
+
+  <section class="group">
+    <div class="group-head"><h2>Languages</h2><span>1 note</span></div>
+    <div class="cards">
+      <a class="card" href="git_js_ts_notes.html">
+        <div class="card-top">
+          <span class="title">Git + JavaScript + TypeScript</span>
+          <span class="pill">Ch. 1&ndash;3</span>
+        </div>
+        <p class="desc">Git workflow (init &rarr; add &rarr; commit &rarr; push), Git vs GitHub, JS variables, functions, DOM and events, then TypeScript annotations, interfaces, classes, modifiers, enums and generics. Ends with past final Q&amp;A and a cheatsheet tab.</p>
+        <div class="tags">
+          <span class="tag">Git</span><span class="tag">JavaScript</span><span class="tag">DOM</span><span class="tag">TypeScript</span><span class="tag">Generics</span>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <section class="group">
+    <div class="group-head"><h2>React Native</h2><span>2 notes</span></div>
+    <div class="cards">
+      <a class="card" href="react_native_qna_notes.html">
+        <div class="card-top">
+          <span class="title">React Native &mdash; Q&amp;A</span>
+          <span class="pill">12 questions</span>
+        </div>
+        <p class="desc">Virtual DOM, JSX and Babel, functional vs class components, props and default props, state, fragments, and the hooks that matter: useState, useEffect, useLayoutEffect and custom hooks.</p>
+        <div class="tags">
+          <span class="tag">JSX</span><span class="tag">Props</span><span class="tag">State</span><span class="tag">Hooks</span>
+        </div>
+      </a>
+
+      <a class="card" href="cse4181_exam_notes.html">
+        <div class="card-top">
+          <span class="title">CSE 4181 &mdash; Exam Notes</span>
+          <span class="pill">Summer 2025</span>
+        </div>
+        <p class="desc">Past paper solutions: Ionic/JS calculator with Save and Recall, NestJS marketplace GET API, custom hooks, Git commit, props vs state, a reusable NewsCard and useState in component Y.</p>
+        <div class="tags">
+          <span class="tag">Ionic</span><span class="tag">NestJS</span><span class="tag">Custom Hooks</span><span class="tag">Git</span>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <section class="group">
+    <div class="group-head"><h2>Backend</h2><span>1 note</span></div>
+    <div class="cards">
+      <a class="card" href="nestjs_notes.html">
+        <div class="card-top">
+          <span class="title">NestJS</span>
+          <span class="pill">Full coverage</span>
+        </div>
+        <p class="desc">From scratch: CLI setup, modules, controllers and services, the route decorators (@Get, @Post, @Param, @Body), all nine built-in pipes, guards, dependency injection and async handlers.</p>
+        <div class="tags">
+          <span class="tag">Controllers</span><span class="tag">Services</span><span class="tag">Pipes</span><span class="tag">Guards</span><span class="tag">DI</span>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <section class="group">
+    <div class="group-head"><h2>Solved papers</h2><span>1 note</span></div>
+    <div class="cards">
+      <a class="card" href="full_exam_solutions.html">
+        <div class="card-top">
+          <span class="title">Full Exam Solutions</span>
+          <span class="pill">10 marks each</span>
+        </div>
+        <p class="desc">Three complete answers: Q1 Reminder App (state, add and delete, JS vs TS), Q2 e-commerce backend (loyalty cron, POST /orders, role state), Q3 Register screen (fetch POST /reg, HTTP methods, state vs props).</p>
+        <div class="tags">
+          <span class="tag">Reminder App</span><span class="tag">E-Commerce</span><span class="tag">RegisterScreen</span>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <footer>UIU &middot; CSE &middot; Junaed Khandakar</footer>
 </div>
-
-<p class="section-label">📖 Language Fundamentals</p>
-<div class="cards">
-
-  <a class="card" href="git_js_ts_notes.html">
-    <div class="card-top">
-      <span class="card-title">Git + JavaScript + TypeScript <span class="badge badge-yellow">Ch. 1–3</span></span>
-      <span class="card-arrow">→</span>
-    </div>
-    <p class="card-desc">Full exam notes for the first 3 chapters: Git workflow (init → add → commit → push), Git vs GitHub, JS variables/functions/DOM/events/calculator functions, TypeScript type annotations, interfaces, classes, access modifiers, enums, and generics. Includes previous final Q&amp;A and a full cheatsheet tab.</p>
-    <div class="card-tags">
-      <span class="tag">Git</span>
-      <span class="tag">GitHub</span>
-      <span class="tag">VCS</span>
-      <span class="tag">JavaScript</span>
-      <span class="tag">DOM</span>
-      <span class="tag">Events</span>
-      <span class="tag">TypeScript</span>
-      <span class="tag">Interfaces</span>
-      <span class="tag">Generics</span>
-    </div>
-  </a>
-
-</div>
-
-<p class="section-label">📱 React Native / Frontend</p>
-<div class="cards">
-
-  <a class="card" href="cse4181_exam_notes.html">
-    <div class="card-top">
-      <span class="card-title">CSE 4181 — Exam Notes <span class="badge badge-yellow">Summer 2025</span></span>
-      <span class="card-arrow">→</span>
-    </div>
-    <p class="card-desc">Past exam solutions: Ionic/JS calculator (Save/Recall, square button), NestJS marketplace GET API, custom hooks, Git commit, props vs state, reusable NewsCard component, useState in component Y.</p>
-    <div class="card-tags">
-      <span class="tag">Ionic</span>
-      <span class="tag">NestJS</span>
-      <span class="tag">React Native</span>
-      <span class="tag">Custom Hooks</span>
-      <span class="tag">Git</span>
-    </div>
-  </a>
-
-  <a class="card" href="react_native_qna_notes.html">
-    <div class="card-top">
-      <span class="card-title">React Native — Q&amp;A Notes <span class="badge badge-green">12 Questions</span></span>
-      <span class="card-arrow">→</span>
-    </div>
-    <p class="card-desc">Deep dive into React fundamentals: Virtual DOM, JSX &amp; Babel, functional vs class components, props &amp; default props, state management, fragments, hooks (useState, useEffect, useLayoutEffect), custom hooks.</p>
-    <div class="card-tags">
-      <span class="tag">Virtual DOM</span>
-      <span class="tag">JSX</span>
-      <span class="tag">useState</span>
-      <span class="tag">useEffect</span>
-      <span class="tag">Fragments</span>
-      <span class="tag">Custom Hooks</span>
-    </div>
-  </a>
-
-</div>
-
-<p class="section-label">🔧 Backend / NestJS</p>
-<div class="cards">
-
-  <a class="card" href="nestjs_notes.html">
-    <div class="card-top">
-      <span class="card-title">NestJS — Study Notes <span class="badge badge-blue">Full Coverage</span></span>
-      <span class="card-arrow">→</span>
-    </div>
-    <p class="card-desc">Full NestJS from scratch: what it is, CLI setup, modules/controllers/services, decorators (@Get, @Post, @Param, @Body), pipes (all 9 built-ins), guards, dependency injection (@Injectable vs @Inject), async/await in handlers.</p>
-    <div class="card-tags">
-      <span class="tag">Controllers</span>
-      <span class="tag">Services</span>
-      <span class="tag">Decorators</span>
-      <span class="tag">Pipes</span>
-      <span class="tag">Guards</span>
-      <span class="tag">DI</span>
-      <span class="tag">Async</span>
-    </div>
-  </a>
-
-</div>
-
-<p class="section-label">📝 Solved Exam Papers</p>
-<div class="cards">
-
-  <a class="card" href="full_exam_solutions.html">
-    <div class="card-top">
-      <span class="card-title">Full Exam Solutions <span class="badge badge-red">10 marks each</span></span>
-      <span class="card-arrow">→</span>
-    </div>
-    <p class="card-desc">Complete solutions for 3 exam questions: Q1 Reminder App (state, add/delete, JS vs TS), Q2 E-Commerce Backend (loyalty cron, POST /orders, useState role), Q3 Register Screen (fetch POST /reg, HTTP method comparison, state vs props).</p>
-    <div class="card-tags">
-      <span class="tag">Reminder App</span>
-      <span class="tag">E-Commerce</span>
-      <span class="tag">RegisterScreen</span>
-      <span class="tag">POST /orders</span>
-      <span class="tag">State vs Props</span>
-    </div>
-  </a>
-
-</div>
-
-<hr>
-
-<div class="footer">UIU · CSE · Junaed's exam prep notes</div>
-
 </body>
 </html>
