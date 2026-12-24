@@ -13,7 +13,7 @@ table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}td,th{bo
 details{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}summary{cursor:pointer;font-weight:600}.q h3{margin-bottom:4px}
 </style></head><body>
 <!-- uiunotes:back-home:start -->
-<a href="index.html" class="uiunotes-back-home" aria-label="Back to home">&#8592; Home</a>
+<a href="../index.html" class="uiunotes-back-home" aria-label="Back to home">&#8592; Home</a>
 <style>
 .uiunotes-back-home{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;background:#161b22;color:#e6edf3;border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 18px rgba(0,0,0,.35);font:600 14px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;text-decoration:none;opacity:.92;transition:opacity .15s,transform .12s}
 .uiunotes-back-home:hover{opacity:1;transform:translateY(-1px)}
@@ -66,9 +66,9 @@ wait(NULL);</code></pre></div>
 <li><code>read()</code> returns <b>0 (EOF)</b> only when <b>every</b> write end in every process is closed. Forget one <code>close</code> and the program can hang.</li>
 <li>Two-way talk needs <b>two pipes</b>.</li>
 <li>Numbers: send raw with <code>&amp;x, sizeof(x)</code>. Strings: send <code>strlen(s)+1</code> bytes so the <code>\0</code> goes too.</li>
-<li><code>snprintf</code> turns numbers into a string, <code>sscanf</code> turns a string back into numbers.</li></ul></section><section id="thread"><h2>4. Threads</h2><div class="code"><button type="button">Copy</button><pre><code>void* work(void* arg) {            // signature is always this
+<li><code>to_string</code> turns a number into a string, <code>istringstream</code> turns a string back into numbers. For a <code>string s</code>, send <code>s.c_str()</code>.</li></ul></section><section id="thread"><h2>4. Threads</h2><div class="code"><button type="button">Copy</button><pre><code>void* work(void* arg) {            // signature is always this
     int id = *(int*)arg;           // cast void* back to int*
-    printf(&quot;I am %d\n&quot;, id);
+    cout &lt;&lt; &quot;I am &quot; &lt;&lt; id &lt;&lt; endl;
     return NULL;
 }
 
@@ -112,410 +112,416 @@ sem_post(&amp;full);            sem_post(&amp;empty);</code></pre></div>
 <table><tr><th>Symptom</th><th>Likely cause</th></tr>
 <tr><td>Program hangs on read</td><td>A write end was not closed</td></tr>
 <tr><td>Too many processes</td><td>Child did not <code>return</code> inside the loop</td></tr>
-<tr><td>Text printed twice</td><td>Output was still buffered at <code>fork()</code>. Call <code>fflush(stdout)</code></td></tr>
+<tr><td>Text printed twice</td><td>Output was still buffered at <code>fork()</code>. Use <code>endl</code> or <code>flush</code></td></tr>
 <tr><td>Threads show the same or wrong ID</td><td>Passed <code>&amp;i</code></td></tr>
 <tr><td>Wrong total, changes each run</td><td>Missing mutex</td></tr>
 <tr><td>Threads hang forever</td><td>Missing <code>unlock</code> / <code>sem_post</code>, or lock taken before <code>sem_wait</code></td></tr></table>
-<p><b>Headers:</b> <code>&lt;unistd.h&gt;</code> fork, pipe, read, write, close, sleep · <code>&lt;sys/wait.h&gt;</code> wait · <code>&lt;pthread.h&gt;</code> threads, mutex · <code>&lt;semaphore.h&gt;</code> semaphores · <code>&lt;cstdio&gt;</code> printf, scanf</p>
-<p><b>Run:</b> use Linux or WSL on Windows. <code>g++ -o prog prob1.cpp -lpthread && ./prog</code></p></section><section id="solutions"><h2>8. Assignment solutions</h2><p>Try each one yourself first, then open it. All ten compile and run with the sample inputs.</p><details id="p1"><summary>Problem 1: Boot Sequence</summary><p><b>Idea:</b> Child does the storage work; parent calls <code>wait</code> before printing.</p><p><code>fflush</code> makes the first line appear before the sleep.</p><div class="code"><button type="button">Copy</button><pre><code>#include &lt;cstdio&gt;
+<p><b>Headers:</b> <code>&lt;unistd.h&gt;</code> fork, pipe, read, write, close, sleep · <code>&lt;sys/wait.h&gt;</code> wait · <code>&lt;pthread.h&gt;</code> threads, mutex · <code>&lt;semaphore.h&gt;</code> semaphores · <code>&lt;iostream&gt;</code> cin, cout · <code>&lt;string&gt;</code>, <code>&lt;vector&gt;</code>, <code>&lt;queue&gt;</code></p>
+<p><b>Run:</b> use Linux or WSL on Windows. <code>g++ -Wall -o prog prob1.cpp -lpthread && ./prog</code></p></section><section id="solutions"><h2>8. Assignment solutions</h2><p>Read the steps, try to write the code, then compare. Error checks are left out to keep it short.</p><details id="p1"><summary>Problem 1: Boot Sequence (prob1.cpp)</summary><ol><li>Make a child with fork</li><li>Child prints, sleeps, prints</li><li>Parent waits, then prints</li></ol><div class="code"><button type="button">Copy</button><pre><code>#include &lt;iostream&gt;
 #include &lt;unistd.h&gt;
 #include &lt;sys/wait.h&gt;
+using namespace std;
 
 int main() {
-    pid_t pid = fork();                  // one process becomes two
-    if (pid &lt; 0) { perror(&quot;fork&quot;); return 1; }
-
-    if (pid == 0) {                      // child
-        printf(&quot;[Storage] Mounting drives...\n&quot;);
-        fflush(stdout);                  // show it now, before sleeping
+    if (fork() == 0) {                 // child
+        cout &lt;&lt; &quot;[Storage] Mounting drives...&quot; &lt;&lt; endl;
         sleep(2);
-        printf(&quot;[Storage] Ready.\n&quot;);
-        return 0;                        // child ends here
+        cout &lt;&lt; &quot;[Storage] Ready.&quot; &lt;&lt; endl;
+        return 0;
     }
-
-    wait(NULL);                          // parent blocks until child exits
-    printf(&quot;[Network] Service started.\n&quot;);
+    wait(NULL);                        // parent waits for child
+    cout &lt;&lt; &quot;[Network] Service started.&quot; &lt;&lt; endl;
     return 0;
-}</code></pre></div></details><details id="p2"><summary>Problem 2: Worker Farm</summary><p><b>Idea:</b> Fork in a loop, then wait in a <em>second</em> loop. Waiting inside the first loop would run workers one by one.</p><p><code>return 0</code> in the child stops it from forking more.</p><div class="code"><button type="button">Copy</button><pre><code>#include &lt;cstdio&gt;
+}</code></pre></div></details><details id="p2"><summary>Problem 2: Worker Farm (prob2.cpp)</summary><ol><li>Read n</li><li>Loop n times: fork, child prints and stops</li><li>Loop n times: wait</li><li>Parent prints the last line</li></ol><div class="code"><button type="button">Copy</button><pre><code>#include &lt;iostream&gt;
+#include &lt;string&gt;
 #include &lt;unistd.h&gt;
 #include &lt;sys/wait.h&gt;
+using namespace std;
 
 int main() {
     int n;
-    if (scanf(&quot;%d&quot;, &amp;n) != 1) return 1;
+    cin &gt;&gt; n;
 
-    for (int i = 1; i &lt;= n; i++) {
-        pid_t pid = fork();
-        if (pid &lt; 0) { perror(&quot;fork&quot;); return 1; }
-        if (pid == 0) {
-            printf(&quot;[Worker %d] Processing chunk %d.\n&quot;, i, i);
-            return 0;                    // without this, the child also forks
+    for (int i = 1; i &lt;= n; i++) {     // make n children
+        if (fork() == 0) {
+            string x = to_string(i);
+            cout &lt;&lt; &quot;[Worker &quot; + x + &quot;] Processing chunk &quot; + x + &quot;.\n&quot;;
+            return 0;                  // child stops here
         }
     }
 
-    for (int i = 0; i &lt; n; i++) wait(NULL);   // one wait per child
-    printf(&quot;[Manager] All chunks processed.\n&quot;);
+    for (int i = 1; i &lt;= n; i++) {     // wait for n children
+        wait(NULL);
+    }
+    cout &lt;&lt; &quot;[Manager] All chunks processed.&quot; &lt;&lt; endl;
     return 0;
-}</code></pre></div></details><details id="p3"><summary>Problem 3: Temperature Reporter</summary><p><b>Idea:</b> One pipe, child writes, parent reads.</p><p>The integer is sent as raw bytes.</p><div class="code"><button type="button">Copy</button><pre><code>#include &lt;cstdio&gt;
+}</code></pre></div></details><details id="p3"><summary>Problem 3: Temperature Reporter (prob3.cpp)</summary><ol><li>Make a pipe, then fork</li><li>Child reads the number and writes it to the pipe</li><li>Parent reads from the pipe and prints</li></ol><div class="code"><button type="button">Copy</button><pre><code>#include &lt;iostream&gt;
 #include &lt;unistd.h&gt;
 #include &lt;sys/wait.h&gt;
+using namespace std;
 
 int main() {
-    int fd[2];                           // fd[0] = read end, fd[1] = write end
-    if (pipe(fd) == -1) { perror(&quot;pipe&quot;); return 1; }   // pipe BEFORE fork
+    int fd[2];                         // fd[0] = read, fd[1] = write
+    pipe(fd);
 
-    pid_t pid = fork();
-    if (pid &lt; 0) { perror(&quot;fork&quot;); return 1; }
-
-    if (pid == 0) {                      // child = sensor (writer)
-        close(fd[0]);
+    if (fork() == 0) {                 // child: sensor
+        close(fd[0]);                  // child does not read
         int temp;
-        if (scanf(&quot;%d&quot;, &amp;temp) != 1) return 1;
+        cin &gt;&gt; temp;
         write(fd[1], &amp;temp, sizeof(temp));
-        close(fd[1]);
         return 0;
     }
 
-    close(fd[1]);                        // parent = display (reader)
+    close(fd[1]);                      // parent does not write
     int temp;
-    if (read(fd[0], &amp;temp, sizeof(temp)) == sizeof(temp))
-        printf(&quot;[Display] Current temperature: %d°C\n&quot;, temp);
-    close(fd[0]);
+    read(fd[0], &amp;temp, sizeof(temp));
+    cout &lt;&lt; &quot;[Display] Current temperature: &quot; &lt;&lt; temp &lt;&lt; &quot;°C&quot; &lt;&lt; endl;
     wait(NULL);
     return 0;
-}</code></pre></div></details><details id="p4"><summary>Problem 4: Remote Calculator</summary><p><b>Idea:</b> Two pipes, one per direction. Numbers travel as strings.</p><p>The parent's <code>read</code> blocks until the answer arrives, so order is automatic.</p><div class="code"><button type="button">Copy</button><pre><code>#include &lt;cstdio&gt;
-#include &lt;cstring&gt;
+}</code></pre></div></details><details id="p4"><summary>Problem 4: Remote Calculator (prob4.cpp)</summary><ol><li>Make two pipes, then fork</li><li>Parent sends the two numbers as text</li><li>Child adds them and sends the answer back</li><li>Parent prints it</li></ol><div class="code"><button type="button">Copy</button><pre><code>#include &lt;iostream&gt;
+#include &lt;string&gt;
+#include &lt;sstream&gt;
 #include &lt;unistd.h&gt;
 #include &lt;sys/wait.h&gt;
+using namespace std;
 
 int main() {
-    int p2c[2], c2p[2];                  // parent-&gt;child, child-&gt;parent
-    if (pipe(p2c) == -1 || pipe(c2p) == -1) { perror(&quot;pipe&quot;); return 1; }
+    int toChild[2], toParent[2];       // two pipes, one for each direction
+    pipe(toChild);
+    pipe(toParent);
 
-    pid_t pid = fork();
-    if (pid &lt; 0) { perror(&quot;fork&quot;); return 1; }
+    if (fork() == 0) {                 // child: does the math
+        close(toChild[1]);
+        close(toParent[0]);
 
-    if (pid == 0) {                      // worker
-        close(p2c[1]);                   // only reads from p2c
-        close(c2p[0]);                   // only writes to c2p
-        char buf[64] = {0};
-        read(p2c[0], buf, sizeof(buf) - 1);
-        int a, b;
-        sscanf(buf, &quot;%d %d&quot;, &amp;a, &amp;b);
-        char out[64];
-        snprintf(out, sizeof(out), &quot;%lld&quot;, (long long)a + b);
-        write(c2p[1], out, strlen(out) + 1);   // +1 sends the &#x27;\0&#x27;
-        close(p2c[0]);
-        close(c2p[1]);
+        char text[100] = &quot;&quot;;
+        read(toChild[0], text, 99);    // gets &quot;17 25&quot;
+
+        long long a, b;
+        stringstream ss(text);
+        ss &gt;&gt; a &gt;&gt; b;                  // text to numbers
+
+        string sum = to_string(a + b);
+        write(toParent[1], sum.c_str(), sum.size());
         return 0;
     }
 
-    close(p2c[0]);                       // client
-    close(c2p[1]);
-    int a, b;
-    if (scanf(&quot;%d %d&quot;, &amp;a, &amp;b) != 2) return 1;
-    char msg[64];
-    snprintf(msg, sizeof(msg), &quot;%d %d&quot;, a, b);
-    write(p2c[1], msg, strlen(msg) + 1);
-    close(p2c[1]);
+    close(toChild[0]);                 // parent: asks
+    close(toParent[1]);
 
-    char res[64] = {0};
-    read(c2p[0], res, sizeof(res) - 1);  // blocks until the child answers
-    printf(&quot;[Client] Result: %d + %d = %s\n&quot;, a, b, res);
-    close(c2p[0]);
+    int a, b;
+    cin &gt;&gt; a &gt;&gt; b;
+    string msg = to_string(a) + &quot; &quot; + to_string(b);
+    write(toChild[1], msg.c_str(), msg.size());
+
+    char result[100] = &quot;&quot;;
+    read(toParent[0], result, 99);
+    cout &lt;&lt; &quot;[Client] Result: &quot; &lt;&lt; a &lt;&lt; &quot; + &quot; &lt;&lt; b &lt;&lt; &quot; = &quot; &lt;&lt; result &lt;&lt; endl;
     wait(NULL);
     return 0;
-}</code></pre></div></details><details id="p5"><summary>Problem 5: Parallel Sum</summary><p><b>Idea:</b> Each thread adds its quarter into a local variable, then locks once to add to <code>total</code>.</p><p>Assumes N is divisible by 4, as the question says.</p><div class="code"><button type="button">Copy</button><pre><code>#include &lt;cstdio&gt;
+}</code></pre></div></details><details id="p5"><summary>Problem 5: Parallel Sum (prob5.cpp)</summary><ol><li>Read the numbers into an array</li><li>Make 4 threads, each gets a start position</li><li>Each thread adds its numbers to total, using a lock</li><li>Wait for all threads, print total</li></ol><div class="code"><button type="button">Copy</button><pre><code>#include &lt;iostream&gt;
 #include &lt;pthread.h&gt;
+using namespace std;
 
-int arr[1000], n;
+int arr[1000];
+int n;
 long long total = 0;
-pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t lock;
 
-void* sumPart(void* arg) {
-    int start = *(int*)arg;
-    long long local = 0;                 // private to this thread, no lock needed
-    for (int i = start; i &lt; start + n / 4; i++) local += arr[i];
+void* addPart(void* arg) {
+    int start = *(int*)arg;            // where this thread begins
 
-    pthread_mutex_lock(&amp;lock);
-    total += local;                      // shared, so lock
-    pthread_mutex_unlock(&amp;lock);
+    for (int i = start; i &lt; start + n / 4; i++) {
+        pthread_mutex_lock(&amp;lock);
+        total = total + arr[i];        // shared, so lock it
+        pthread_mutex_unlock(&amp;lock);
+    }
     return NULL;
 }
 
 int main() {
-    if (scanf(&quot;%d&quot;, &amp;n) != 1) return 1;
-    for (int i = 0; i &lt; n; i++) scanf(&quot;%d&quot;, &amp;arr[i]);
+    cin &gt;&gt; n;
+    for (int i = 0; i &lt; n; i++) cin &gt;&gt; arr[i];
 
+    pthread_mutex_init(&amp;lock, NULL);
     pthread_t t[4];
-    int start[4];                        // separate variable for each thread
+    int start[4];
+
     for (int i = 0; i &lt; 4; i++) {
         start[i] = i * (n / 4);
-        pthread_create(&amp;t[i], NULL, sumPart, &amp;start[i]);
+        pthread_create(&amp;t[i], NULL, addPart, &amp;start[i]);
     }
     for (int i = 0; i &lt; 4; i++) pthread_join(t[i], NULL);
 
-    printf(&quot;[System] Total transactions: %lld\n&quot;, total);
+    cout &lt;&lt; &quot;[System] Total transactions: &quot; &lt;&lt; total &lt;&lt; endl;
     return 0;
-}</code></pre></div></details><details id="p6"><summary>Problem 6: Ticket Counter</summary><p><b>Idea:</b> The check <em>and</em> the decrement are inside one lock.</p><p><code>usleep</code> is outside the lock so other agents get a turn. Order varies between runs.</p><div class="code"><button type="button">Copy</button><pre><code>#include &lt;cstdio&gt;
-#include &lt;vector&gt;
+}</code></pre></div></details><details id="p6"><summary>Problem 6: Ticket Counter (prob6.cpp)</summary><ol><li>Make one thread per agent</li><li>Each agent locks, checks, sells, unlocks</li><li>When tickets are 0, the agent stops</li></ol><div class="code"><button type="button">Copy</button><pre><code>#include &lt;iostream&gt;
 #include &lt;pthread.h&gt;
 #include &lt;unistd.h&gt;
+using namespace std;
 
 int tickets;
-pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t lock;
 
-void* agent(void* arg) {
+void* sell(void* arg) {
     int id = *(int*)arg;
+
     while (true) {
         pthread_mutex_lock(&amp;lock);
-        if (tickets &gt; 0) {               // check AND decrement under one lock
-            tickets--;
-            printf(&quot;[Agent %d] Sold ticket. Remaining: %d\n&quot;, id, tickets);
+
+        if (tickets == 0) {
+            cout &lt;&lt; &quot;[Agent &quot; &lt;&lt; id &lt;&lt; &quot;] No tickets left.&quot; &lt;&lt; endl;
             pthread_mutex_unlock(&amp;lock);
-        } else {
-            printf(&quot;[Agent %d] No tickets left.\n&quot;, id);
-            pthread_mutex_unlock(&amp;lock); // unlock on this path too
             break;
         }
-        usleep(1000);                    // outside the lock: lets others get a turn
+
+        tickets--;
+        cout &lt;&lt; &quot;[Agent &quot; &lt;&lt; id &lt;&lt; &quot;] Sold ticket. Remaining: &quot; &lt;&lt; tickets &lt;&lt; endl;
+        pthread_mutex_unlock(&amp;lock);
+        usleep(1000);                  // short break so others get a turn
     }
     return NULL;
 }
 
 int main() {
     int a;
-    if (scanf(&quot;%d %d&quot;, &amp;tickets, &amp;a) != 2) return 1;
+    cin &gt;&gt; tickets &gt;&gt; a;
 
-    std::vector&lt;pthread_t&gt; t(a);
-    std::vector&lt;int&gt; id(a);
+    pthread_mutex_init(&amp;lock, NULL);
+    pthread_t t[100];                  // up to 100 agents
+    int id[100];
+
     for (int i = 0; i &lt; a; i++) {
         id[i] = i + 1;
-        pthread_create(&amp;t[i], NULL, agent, &amp;id[i]);
+        pthread_create(&amp;t[i], NULL, sell, &amp;id[i]);
     }
     for (int i = 0; i &lt; a; i++) pthread_join(t[i], NULL);
 
-    printf(&quot;[System] Final ticket count: %d\n&quot;, tickets);
+    cout &lt;&lt; &quot;[System] Final ticket count: &quot; &lt;&lt; tickets &lt;&lt; endl;
     return 0;
-}</code></pre></div></details><details id="p7"><summary>Problem 7: Hospital Bed Monitor</summary><p><b>Idea:</b> Semaphore limits beds; mutex protects <code>beds_in_use</code>.</p><p>Never sleep while holding the mutex.</p><div class="code"><button type="button">Copy</button><pre><code>#include &lt;cstdio&gt;
-#include &lt;vector&gt;
+}</code></pre></div></details><details id="p7"><summary>Problem 7: Hospital Bed Monitor (prob7.cpp)</summary><ol><li>Semaphore starts at the number of beds</li><li>Patient takes a bed (sem_wait)</li><li>Stays 1 second</li><li>Gives the bed back (sem_post)</li></ol><div class="code"><button type="button">Copy</button><pre><code>#include &lt;iostream&gt;
 #include &lt;pthread.h&gt;
 #include &lt;semaphore.h&gt;
 #include &lt;unistd.h&gt;
+using namespace std;
 
-sem_t beds;
-pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
-int beds_in_use = 0;
+sem_t beds;                            // counts free beds
+pthread_mutex_t lock;
+int inUse = 0;
 
 void* patient(void* arg) {
     int id = *(int*)arg;
 
-    sem_wait(&amp;beds);                     // take a bed, or sleep until one is free
+    sem_wait(&amp;beds);                   // take a bed (wait if none)
 
     pthread_mutex_lock(&amp;lock);
-    beds_in_use++;
-    printf(&quot;[Patient %d] Admitted. Beds in use: %d\n&quot;, id, beds_in_use);
+    inUse++;
+    cout &lt;&lt; &quot;[Patient &quot; &lt;&lt; id &lt;&lt; &quot;] Admitted. Beds in use: &quot; &lt;&lt; inUse &lt;&lt; endl;
     pthread_mutex_unlock(&amp;lock);
 
-    sleep(1);                            // treatment (never hold the mutex here)
+    sleep(1);                          // treatment
 
     pthread_mutex_lock(&amp;lock);
-    beds_in_use--;
-    printf(&quot;[Patient %d] Discharged.\n&quot;, id);
+    inUse--;
+    cout &lt;&lt; &quot;[Patient &quot; &lt;&lt; id &lt;&lt; &quot;] Discharged.&quot; &lt;&lt; endl;
     pthread_mutex_unlock(&amp;lock);
 
-    sem_post(&amp;beds);                     // free the bed
+    sem_post(&amp;beds);                   // free the bed
     return NULL;
 }
 
 int main() {
     int b, p;
-    if (scanf(&quot;%d %d&quot;, &amp;b, &amp;p) != 2) return 1;
-    sem_init(&amp;beds, 0, b);               // 0 = shared between threads, value = b
+    cin &gt;&gt; b &gt;&gt; p;
 
-    std::vector&lt;pthread_t&gt; t(p);
-    std::vector&lt;int&gt; id(p);
+    sem_init(&amp;beds, 0, b);             // start with b free beds
+    pthread_mutex_init(&amp;lock, NULL);
+    pthread_t t[100];                  // up to 100 patients
+    int id[100];
+
     for (int i = 0; i &lt; p; i++) {
         id[i] = i + 1;
         pthread_create(&amp;t[i], NULL, patient, &amp;id[i]);
     }
     for (int i = 0; i &lt; p; i++) pthread_join(t[i], NULL);
 
-    printf(&quot;[Hospital] All patients treated.\n&quot;);
-    sem_destroy(&amp;beds);
+    cout &lt;&lt; &quot;[Hospital] All patients treated.&quot; &lt;&lt; endl;
     return 0;
-}</code></pre></div></details><details id="p8"><summary>Problem 8: Log Aggregator</summary><p><b>Idea:</b> One pipe per child. The parent waits for each child before forking the next.</p><p><b>Trap:</b> the three children share stdin. Run them all at once with normal buffering and one can swallow all the input, or CPU and Memory can swap.</p><div class="code"><button type="button">Copy</button><pre><code>#include &lt;cstdio&gt;
+}</code></pre></div></details><details id="p8"><summary>Problem 8: Log Aggregator (prob8.cpp)</summary><ol><li>Repeat 3 times: make a pipe, fork</li><li>Child reads one number and writes it to its pipe</li><li>Parent reads the 3 pipes and prints</li></ol><div class="code"><button type="button">Copy</button><pre><code>#include &lt;iostream&gt;
+#include &lt;cstdio&gt;
 #include &lt;unistd.h&gt;
 #include &lt;sys/wait.h&gt;
+using namespace std;
 
 int main() {
-    // All children share one stdin. Unbuffered = a child takes only its own number.
-    setvbuf(stdin, NULL, _IONBF, 0);
+    setvbuf(stdin, NULL, _IONBF, 0);   // each child reads only its own number
 
-    int fd[3][2];
+    int fd[3][2];                      // 3 pipes
     for (int i = 0; i &lt; 3; i++) {
-        if (pipe(fd[i]) == -1) { perror(&quot;pipe&quot;); return 1; }
-        pid_t pid = fork();
-        if (pid &lt; 0) { perror(&quot;fork&quot;); return 1; }
+        pipe(fd[i]);
 
-        if (pid == 0) {
-            close(fd[i][0]);
+        if (fork() == 0) {             // child i
             int value;
-            if (scanf(&quot;%d&quot;, &amp;value) != 1) _exit(1);
+            cin &gt;&gt; value;
             write(fd[i][1], &amp;value, sizeof(value));
-            close(fd[i][1]);
-            _exit(0);
+            return 0;
         }
 
-        close(fd[i][1]);                 // parent never writes
-        waitpid(pid, NULL, 0);           // child i reads before child i+1 starts
+        close(fd[i][1]);
+        wait(NULL);                    // finish this child before the next
     }
 
-    int v[3] = {0};
-    for (int i = 0; i &lt; 3; i++) {
-        read(fd[i][0], &amp;v[i], sizeof(int));
-        close(fd[i][0]);
-    }
+    int cpu, mem, disk;
+    read(fd[0][0], &amp;cpu, sizeof(cpu));
+    read(fd[1][0], &amp;mem, sizeof(mem));
+    read(fd[2][0], &amp;disk, sizeof(disk));
 
-    printf(&quot;[Aggregator] System Health Report\n&quot;);
-    printf(&quot;CPU Usage: %d%%\n&quot;, v[0]);   // %% prints a single %
-    printf(&quot;Memory Usage: %d%%\n&quot;, v[1]);
-    printf(&quot;Disk Usage: %d%%\n&quot;, v[2]);
+    cout &lt;&lt; &quot;[Aggregator] System Health Report&quot; &lt;&lt; endl;
+    cout &lt;&lt; &quot;CPU Usage: &quot; &lt;&lt; cpu &lt;&lt; &quot;%&quot; &lt;&lt; endl;
+    cout &lt;&lt; &quot;Memory Usage: &quot; &lt;&lt; mem &lt;&lt; &quot;%&quot; &lt;&lt; endl;
+    cout &lt;&lt; &quot;Disk Usage: &quot; &lt;&lt; disk &lt;&lt; &quot;%&quot; &lt;&lt; endl;
     return 0;
-}</code></pre></div></details><details id="p9"><summary>Problem 9: The Bakery</summary><p><b>Idea:</b> <code>empty_slots</code> and <code>filled_slots</code> semaphores plus a mutex. Each customer reserves a loaf with <code>fetch_add</code> <em>before</em> waiting.</p><p><b>Trap:</b> if customers only check <code>consumed &lt; P*N</code>, several can pass the check for the last loaf and the extra ones sleep forever. The message says “Took a loaf.” to match the sample output.</p><div class="code"><button type="button">Copy</button><pre><code>#include &lt;cstdio&gt;
-#include &lt;vector&gt;
-#include &lt;queue&gt;
-#include &lt;atomic&gt;
+}</code></pre></div></details><details id="p9"><summary>Problem 9: The Bakery (prob9.cpp)</summary><ol><li>Two semaphores: empty places and ready loaves</li><li>Baker waits for a place, adds bread</li><li>Customer claims a loaf, waits for bread, takes it</li><li>A lock protects the shared numbers</li></ol><div class="code"><button type="button">Copy</button><pre><code>#include &lt;iostream&gt;
 #include &lt;pthread.h&gt;
 #include &lt;semaphore.h&gt;
+using namespace std;
 
 int P, C, S, N;
-std::queue&lt;int&gt; shelf;
-int baked = 0;                           // protected by lock
-std::atomic&lt;int&gt; claimed(0);             // loaves customers have reserved
-sem_t empty_slots, filled_slots;
-pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+int shelf = 0;                         // loaves on the shelf now
+int baked = 0;                         // loaves baked so far
+int taken = 0;                         // loaves claimed by customers
+sem_t emptySpace, fullSpace;
+pthread_mutex_t lock;
 
 void* baker(void* arg) {
     int id = *(int*)arg;
+
     for (int i = 0; i &lt; N; i++) {
-        sem_wait(&amp;empty_slots);          // wait for space
+        sem_wait(&amp;emptySpace);         // wait for space
         pthread_mutex_lock(&amp;lock);
-        shelf.push(++baked);
-        printf(&quot;[Baker %d] Baked loaf #%d. Shelf: %zu/%d\n&quot;, id, baked, shelf.size(), S);
+        shelf++;
+        baked++;
+        cout &lt;&lt; &quot;[Baker &quot; &lt;&lt; id &lt;&lt; &quot;] Baked loaf #&quot; &lt;&lt; baked &lt;&lt; &quot;. Shelf: &quot; &lt;&lt; shelf &lt;&lt; &quot;/&quot; &lt;&lt; S &lt;&lt; endl;
         pthread_mutex_unlock(&amp;lock);
-        sem_post(&amp;filled_slots);         // one more loaf available
+        sem_post(&amp;fullSpace);          // one more bread ready
     }
     return NULL;
 }
 
 void* customer(void* arg) {
     int id = *(int*)arg;
-    // Reserve a loaf number first, so nobody waits for a loaf that never comes.
-    while (claimed.fetch_add(1) &lt; P * N) {
-        sem_wait(&amp;filled_slots);         // wait for bread
+
+    while (true) {
         pthread_mutex_lock(&amp;lock);
-        shelf.pop();
-        printf(&quot;[Customer %d] Took a loaf. Shelf: %zu/%d\n&quot;, id, shelf.size(), S);
+        if (taken == P * N) {          // nothing left to claim: go home
+            pthread_mutex_unlock(&amp;lock);
+            break;
+        }
+        taken++;                       // claim one loaf
         pthread_mutex_unlock(&amp;lock);
-        sem_post(&amp;empty_slots);          // one more free space
+
+        sem_wait(&amp;fullSpace);          // wait for bread
+        pthread_mutex_lock(&amp;lock);
+        shelf--;
+        cout &lt;&lt; &quot;[Customer &quot; &lt;&lt; id &lt;&lt; &quot;] Took a loaf. Shelf: &quot; &lt;&lt; shelf &lt;&lt; &quot;/&quot; &lt;&lt; S &lt;&lt; endl;
+        pthread_mutex_unlock(&amp;lock);
+        sem_post(&amp;emptySpace);         // one more space free
     }
     return NULL;
 }
 
 int main() {
-    if (scanf(&quot;%d %d %d %d&quot;, &amp;P, &amp;C, &amp;S, &amp;N) != 4) return 1;
-    sem_init(&amp;empty_slots, 0, S);
-    sem_init(&amp;filled_slots, 0, 0);
+    cin &gt;&gt; P &gt;&gt; C &gt;&gt; S &gt;&gt; N;
 
-    std::vector&lt;pthread_t&gt; bt(P), ct(C);
-    std::vector&lt;int&gt; bid(P), cid(C);
-    for (int i = 0; i &lt; P; i++) { bid[i] = i + 1; pthread_create(&amp;bt[i], NULL, baker, &amp;bid[i]); }
-    for (int i = 0; i &lt; C; i++) { cid[i] = i + 1; pthread_create(&amp;ct[i], NULL, customer, &amp;cid[i]); }
-    for (int i = 0; i &lt; P; i++) pthread_join(bt[i], NULL);
-    for (int i = 0; i &lt; C; i++) pthread_join(ct[i], NULL);
+    sem_init(&amp;emptySpace, 0, S);       // S empty places
+    sem_init(&amp;fullSpace, 0, 0);        // 0 loaves
+    pthread_mutex_init(&amp;lock, NULL);
 
-    printf(&quot;[Bakery] Done. Total loaves baked: %d\n&quot;, baked);
-    sem_destroy(&amp;empty_slots);
-    sem_destroy(&amp;filled_slots);
+    pthread_t bakers[100], customers[100];
+    int bid[100], cid[100];
+
+    for (int i = 0; i &lt; P; i++) {
+        bid[i] = i + 1;
+        pthread_create(&amp;bakers[i], NULL, baker, &amp;bid[i]);
+    }
+    for (int i = 0; i &lt; C; i++) {
+        cid[i] = i + 1;
+        pthread_create(&amp;customers[i], NULL, customer, &amp;cid[i]);
+    }
+    for (int i = 0; i &lt; P; i++) pthread_join(bakers[i], NULL);
+    for (int i = 0; i &lt; C; i++) pthread_join(customers[i], NULL);
+
+    cout &lt;&lt; &quot;[Bakery] Done. Total loaves baked: &quot; &lt;&lt; baked &lt;&lt; endl;
     return 0;
-}</code></pre></div></details><details id="p10"><summary>Problem 10: Pipeline Relay</summary><p><b>Idea:</b> Parent C forks B, B forks grandchild A. A→B on pipe1, B→C on pipe2.</p><p><b>Question issue:</b> C must print the uppercase string but the task says B sends only the count. So B sends “count string”. The task text also shows 4 vowels for HELLO WORLD; the correct number is 3, as the sample I/O says.</p><div class="code"><button type="button">Copy</button><pre><code>#include &lt;cstdio&gt;
-#include &lt;cstring&gt;
+}</code></pre></div></details><details id="p10"><summary>Problem 10: Pipeline Relay (prob10.cpp)</summary><ol><li>Make two pipes</li><li>A makes the sentence uppercase, sends to B</li><li>B counts vowels, sends count and sentence to C</li><li>C prints</li></ol><div class="code"><button type="button">Copy</button><pre><code>#include &lt;iostream&gt;
+#include &lt;string&gt;
 #include &lt;cctype&gt;
 #include &lt;unistd.h&gt;
 #include &lt;sys/wait.h&gt;
-
-// read until the writer closes its end (read returns 0)
-void readAll(int fd, char* buf, int size) {
-    int len = 0, r;
-    while (len &lt; size - 1 &amp;&amp; (r = read(fd, buf + len, size - 1 - len)) &gt; 0) len += r;
-    buf[len] = &#x27;\0&#x27;;
-}
+using namespace std;
 
 int main() {
-    int p1[2], p2[2];                    // p1: A-&gt;B, p2: B-&gt;C
-    if (pipe(p1) == -1 || pipe(p2) == -1) { perror(&quot;pipe&quot;); return 1; }
+    int p1[2], p2[2];                  // p1: A to B,  p2: B to C
+    pipe(p1);
+    pipe(p2);
 
-    pid_t b = fork();
-    if (b &lt; 0) { perror(&quot;fork&quot;); return 1; }
-
-    if (b == 0) {                        // ---- B (child)
-        pid_t a = fork();
-        if (a &lt; 0) { perror(&quot;fork&quot;); return 1; }
-
-        if (a == 0) {                    // ---- A (grandchild)
-            close(p1[0]); close(p2[0]); close(p2[1]);
-            char s[1024] = {0};
-            if (!fgets(s, sizeof(s), stdin)) return 1;
-            s[strcspn(s, &quot;\n&quot;)] = &#x27;\0&#x27;;
-            for (int i = 0; s[i]; i++) s[i] = toupper((unsigned char)s[i]);
-            write(p1[1], s, strlen(s));
-            close(p1[1]);
+    if (fork() == 0) {                 // B
+        if (fork() == 0) {             // A
+            string s;
+            getline(cin, s);
+            for (char&amp; c : s) c = toupper(c);    // every letter
+            write(p1[1], s.c_str(), s.size());
             return 0;
         }
 
-        close(p1[1]); close(p2[0]);
-        char s[1024];
-        readAll(p1[0], s, sizeof(s));
+        close(p1[1]);
+        char text[1000] = &quot;&quot;;
+        read(p1[0], text, 999);
+
+        string s = text;
         int vowels = 0;
-        for (int i = 0; s[i]; i++)
-            if (strchr(&quot;AEIOU&quot;, s[i])) vowels++;
-        // C must print the string too, so send &quot;count string&quot;
-        char out[1100];
-        snprintf(out, sizeof(out), &quot;%d %s&quot;, vowels, s);
-        write(p2[1], out, strlen(out));
-        close(p1[0]); close(p2[1]);
+        for (char c : s) {                  // look at each letter
+            if (c == &#x27;A&#x27; || c == &#x27;E&#x27; || c == &#x27;I&#x27; || c == &#x27;O&#x27; || c == &#x27;U&#x27;) vowels++;
+        }
+
+        string msg = to_string(vowels) + &quot; &quot; + s;   // send count and sentence
+        write(p2[1], msg.c_str(), msg.size());
         wait(NULL);
         return 0;
     }
 
-    close(p1[0]); close(p1[1]); close(p2[1]);   // ---- C (parent)
-    char in[1100];
-    readAll(p2[0], in, sizeof(in));
-    close(p2[0]);
-    int vowels = 0, pos = 0;
-    sscanf(in, &quot;%d %n&quot;, &amp;vowels, &amp;pos);
-    printf(&quot;[Pipeline] Uppercase: %s | Vowels: %d\n&quot;, in + pos, vowels);
+    close(p2[1]);                      // C
+    char text[1100] = &quot;&quot;;
+    read(p2[0], text, 1099);
+
+    string msg = text;                 // example: &quot;3 HELLO WORLD&quot;
+    int space = msg.find(&#x27; &#x27;);
+    string vowels = msg.substr(0, space);
+    string s = msg.substr(space + 1);
+
+    cout &lt;&lt; &quot;[Pipeline] Uppercase: &quot; &lt;&lt; s &lt;&lt; &quot; | Vowels: &quot; &lt;&lt; vowels &lt;&lt; endl;
     wait(NULL);
     return 0;
 }</code></pre></div></details></section><section id="mock"><h2>9. Mock questions</h2><div class="q"><h3>Q1. Predict the output</h3><div class="code"><button type="button">Copy</button><pre><code>fork();
 fork();
-printf(&quot;Hi\n&quot;);</code></pre></div><details><summary>Show answer</summary><p><b>Hi</b> printed 4 times: 2² processes.</p></details></div><div class="q"><h3>Q2. Predict the output</h3><div class="code"><button type="button">Copy</button><pre><code>printf(&quot;A&quot;);
+cout &lt;&lt; &quot;Hi\n&quot;;</code></pre></div><details><summary>Show answer</summary><p><b>Hi</b> printed 4 times: 2² processes.</p></details></div><div class="q"><h3>Q2. Predict the output</h3><div class="code"><button type="button">Copy</button><pre><code>cout &lt;&lt; &quot;A&quot;;
 fork();
-printf(&quot;B&quot;);</code></pre></div><details><summary>Show answer</summary><p><b>ABAB</b>. “A” has no newline, so it is still in the buffer and gets copied by <code>fork</code>. The two “AB” chunks come from two processes.</p></details></div><div class="q"><h3>Q3. Predict the output</h3><div class="code"><button type="button">Copy</button><pre><code>int x = 5;
-if (fork() == 0) { x += 10; printf(&quot;C %d\n&quot;, x); return 0; }
+cout &lt;&lt; &quot;B&quot;;</code></pre></div><details><summary>Show answer</summary><p><b>ABAB</b>. “A” has no newline, so it is still in the buffer and gets copied by <code>fork</code>. The two “AB” chunks come from two processes.</p></details></div><div class="q"><h3>Q3. Predict the output</h3><div class="code"><button type="button">Copy</button><pre><code>int x = 5;
+if (fork() == 0) { x += 10; cout &lt;&lt; &quot;C &quot; &lt;&lt; x &lt;&lt; endl; return 0; }
 wait(NULL);
-printf(&quot;P %d\n&quot;, x);</code></pre></div><details><summary>Show answer</summary><p><code>C 15</code> then <code>P 5</code>. The child changes only its own copy.</p></details></div><div class="q"><h3>Q4. Why does this hang?</h3><div class="code"><button type="button">Copy</button><pre><code>int fd[2]; pipe(fd);
+cout &lt;&lt; &quot;P &quot; &lt;&lt; x &lt;&lt; endl;</code></pre></div><details><summary>Show answer</summary><p><code>C 15</code> then <code>P 5</code>. The child changes only its own copy.</p></details></div><div class="q"><h3>Q4. Why does this hang?</h3><div class="code"><button type="button">Copy</button><pre><code>int fd[2]; pipe(fd);
 if (fork() == 0) {
     close(fd[0]);
     write(fd[1], &quot;hi&quot;, 2);
     return 0;
 }
 char c;
-while (read(fd[0], &amp;c, 1) &gt; 0) putchar(c);</code></pre></div><details><summary>Show answer</summary><p>The parent never closed <code>fd[1]</code>, so <code>read</code> never sees EOF. Add <code>close(fd[1]);</code> before the loop.</p></details></div><div class="q"><h3>Q5. Find the bug</h3><div class="code"><button type="button">Copy</button><pre><code>for (int i = 0; i &lt; 4; i++)
-    pthread_create(&amp;t[i], NULL, work, &amp;i);</code></pre></div><details><summary>Show answer</summary><p>All threads share <code>i</code>, so IDs can repeat or be wrong. Use <code>id[i] = i;</code> and pass <code>&amp;id[i]</code>.</p></details></div><div class="q"><h3>Q6. Short answers</h3><ol type='a'><li>Why create the pipe before fork?</li><li>What happens with <code>sem_wait</code> when the value is 0?</li><li>What is a zombie process?</li></ol><details><summary>Show answer</summary><ol type='a'><li>So the child inherits the same pipe.</li><li>The caller sleeps until someone calls <code>sem_post</code>.</li><li>A child that has exited but whose parent has not yet collected it with <code>wait</code>.</li></ol></details></div><div class="q"><h3>Q7. Code it: factorial server</h3><p>Parent reads n, sends it to the child, child returns n!, parent prints it.</p><details><summary>Show answer</summary><div class="code"><button type="button">Copy</button><pre><code>#include &lt;cstdio&gt;
+while (read(fd[0], &amp;c, 1) &gt; 0) cout &lt;&lt; c;</code></pre></div><details><summary>Show answer</summary><p>The parent never closed <code>fd[1]</code>, so <code>read</code> never sees EOF. Add <code>close(fd[1]);</code> before the loop.</p></details></div><div class="q"><h3>Q5. Find the bug</h3><div class="code"><button type="button">Copy</button><pre><code>for (int i = 0; i &lt; 4; i++)
+    pthread_create(&amp;t[i], NULL, work, &amp;i);</code></pre></div><details><summary>Show answer</summary><p>All threads share <code>i</code>, so IDs can repeat or be wrong. Use <code>id[i] = i;</code> and pass <code>&amp;id[i]</code>.</p></details></div><div class="q"><h3>Q6. Short answers</h3><ol type='a'><li>Why create the pipe before fork?</li><li>What happens with <code>sem_wait</code> when the value is 0?</li><li>What is a zombie process?</li></ol><details><summary>Show answer</summary><ol type='a'><li>So the child inherits the same pipe.</li><li>The caller sleeps until someone calls <code>sem_post</code>.</li><li>A child that has exited but whose parent has not yet collected it with <code>wait</code>.</li></ol></details></div><div class="q"><h3>Q7. Code it: factorial server</h3><p>Parent reads n, sends it to the child, child returns n!, parent prints it.</p><details><summary>Show answer</summary><div class="code"><button type="button">Copy</button><pre><code>#include &lt;iostream&gt;
+#include &lt;string&gt;
 #include &lt;unistd.h&gt;
 #include &lt;sys/wait.h&gt;
+using namespace std;
 
 int main() {
     int down[2], up[2];
@@ -533,23 +539,25 @@ int main() {
 
     close(down[0]); close(up[1]);
     int n;
-    scanf(&quot;%d&quot;, &amp;n);                     // assumes 0 &lt;= n &lt;= 20
+    cin &gt;&gt; n;                            // assumes 0 &lt;= n &lt;= 20
     write(down[1], &amp;n, sizeof(n));
     long long f;
     read(up[0], &amp;f, sizeof(f));
-    printf(&quot;Factorial: %lld\n&quot;, f);
+    cout &lt;&lt; &quot;Factorial: &quot; &lt;&lt; f &lt;&lt; endl;
     wait(NULL);
     return 0;
-}</code></pre></div></details></div><div class="q"><h3>Q8. Code it: odd–even</h3><p>Two threads print 1 to 10 in order, one prints odd, one even.</p><details><summary>Show answer</summary><div class="code"><button type="button">Copy</button><pre><code>#include &lt;cstdio&gt;
+}</code></pre></div></details></div><div class="q"><h3>Q8. Code it: odd–even</h3><p>Two threads print 1 to 10 in order, one prints odd, one even.</p><details><summary>Show answer</summary><div class="code"><button type="button">Copy</button><pre><code>#include &lt;iostream&gt;
+#include &lt;string&gt;
 #include &lt;pthread.h&gt;
 #include &lt;semaphore.h&gt;
+using namespace std;
 
 sem_t oddTurn, evenTurn;
 
 void* odd(void*) {
     for (int i = 1; i &lt;= 9; i += 2) {
         sem_wait(&amp;oddTurn);
-        printf(&quot;%d\n&quot;, i);
+        cout &lt;&lt; i &lt;&lt; endl;
         sem_post(&amp;evenTurn);
     }
     return NULL;
@@ -558,7 +566,7 @@ void* odd(void*) {
 void* even(void*) {
     for (int i = 2; i &lt;= 10; i += 2) {
         sem_wait(&amp;evenTurn);
-        printf(&quot;%d\n&quot;, i);
+        cout &lt;&lt; i &lt;&lt; endl;
         sem_post(&amp;oddTurn);
     }
     return NULL;
@@ -573,10 +581,12 @@ int main() {
     pthread_join(a, NULL);
     pthread_join(b, NULL);
     return 0;
-}</code></pre></div><p>Two semaphores pass the turn back and forth.</p></details></div><div class="q"><h3>Q9. Code it: shared memory</h3><p>Child writes 42 into shared memory; parent prints it.</p><details><summary>Show answer</summary><div class="code"><button type="button">Copy</button><pre><code>#include &lt;cstdio&gt;
+}</code></pre></div><p>Two semaphores pass the turn back and forth.</p></details></div><div class="q"><h3>Q9. Code it: shared memory</h3><p>Child writes 42 into shared memory; parent prints it.</p><details><summary>Show answer</summary><div class="code"><button type="button">Copy</button><pre><code>#include &lt;iostream&gt;
+#include &lt;string&gt;
 #include &lt;unistd.h&gt;
 #include &lt;sys/mman.h&gt;
 #include &lt;sys/wait.h&gt;
+using namespace std;
 
 int main() {
     int* x = (int*)mmap(NULL, sizeof(int), PROT_READ | PROT_WRITE,
@@ -586,7 +596,7 @@ int main() {
     if (fork() == 0) { *x = 42; return 0; }
 
     wait(NULL);                          // read only after the child has written
-    printf(&quot;Parent got %d\n&quot;, *x);
+    cout &lt;&lt; &quot;Parent got &quot; &lt;&lt; *x &lt;&lt; endl;
     munmap(x, sizeof(int));
     return 0;
 }</code></pre></div></details></div></section>

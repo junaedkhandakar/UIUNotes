@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CT Study Notes: Apriori Algorithm &amp; Association Rule Generation</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --accent: #0f766e;
+      --accent-light: #f0fdfa;
+      --danger: #dc2626;
+      --danger-light: #fef2f2;
+      --success: #16a34a;
+      --success-light: #f0fdf4;
+      --warn: #d97706;
+      --warn-light: #fffbeb;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      margin: 0;
+      padding: 24px 16px 60px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #ffffff;
+      padding: 28px 32px;
+      border-radius: 14px;
+      margin-bottom: 24px;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.18);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 1.75rem;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin: 0;
+      opacity: 0.9;
+      font-size: 0.98rem;
+    }
+
+    .print-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .print-btn:hover { background: rgba(255, 255, 255, 0.28); }
+
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    h2 {
+      margin-top: 0;
+      color: #0f172a;
+      font-size: 1.32rem;
+      border-bottom: 2px solid var(--primary-light);
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+    }
+
+    h3 {
+      color: var(--primary);
+      font-size: 1.08rem;
+      margin-top: 22px;
+      margin-bottom: 10px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .formula-box {
+      background: var(--primary-light);
+      border-left: 4px solid var(--primary);
+      padding: 14px 16px;
+      border-radius: 0 8px 8px 0;
+      margin: 10px 0;
+    }
+
+    .formula-box .title {
+      font-weight: 700;
+      color: #1e3a8a;
+      margin-bottom: 4px;
+    }
+
+    .formula-box code {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.94rem;
+      color: #0f172a;
+      margin: 4px 0;
+    }
+
+    .callout {
+      padding: 14px 18px;
+      border-radius: 8px;
+      margin: 14px 0;
+      border-left: 4px solid;
+    }
+    .callout.tip { background: var(--accent-light); border-color: var(--accent); }
+    .callout.warn { background: var(--warn-light); border-color: var(--warn); }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 12px 0 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0;
+      font-size: 0.94rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      text-align: left;
+    }
+
+    th {
+      background: #f1f5f9;
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    tr.pruned {
+      background: var(--danger-light);
+      color: #991b1b;
+    }
+    tr.pruned td:first-child {
+      text-decoration: line-through;
+    }
+
+    tr.kept {
+      background: var(--success-light);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .badge.keep { background: #dcfce7; color: #166534; }
+    .badge.prune { background: #fee2e2; color: #991b1b; }
+    .badge.strong { background: #dbeafe; color: #1e40af; }
+    .badge.weak { background: #f1f5f9; color: #475569; }
+
+    ul, ol { padding-left: 20px; }
+    li { margin-bottom: 6px; }
+
+    .step-label {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 6px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 16px 12px 72px; }
+      header { padding: 20px 18px; }
+      header h1 { font-size: 1.4rem; }
+      section { padding: 18px 16px; }
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .print-btn, .uiunotes-back-home { display: none; }
+      section { box-shadow: none; break-inside: avoid; }
+      header { background: #1e3a8a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+<!-- uiunotes:back-home:start -->
+<a href="index.html" class="uiunotes-back-home" aria-label="Back to Data Mining notes">&#8592; Home</a>
+<style>
+.uiunotes-back-home{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;background:#161b22;color:#e6edf3;border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 18px rgba(0,0,0,.35);font:600 14px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;text-decoration:none;opacity:.92;transition:opacity .15s,transform .12s}
+.uiunotes-back-home:hover{opacity:1;transform:translateY(-1px)}
+@media (max-width:600px){.uiunotes-back-home{right:12px;bottom:12px;padding:12px 18px;font-size:15px}}
+</style>
+<!-- uiunotes:back-home:end -->
+  <div class="container">
+    <header>
+      <div>
+        <h1>Apriori Algorithm &amp; Association Rule Generation</h1>
+        <p>Complete CT Study Note &bull; Formulas, Step-by-Step Worked Example &amp; Exam Cheat Sheet</p>
+      </div>
+      <button class="print-btn" onclick="window.print()">Print / Save PDF</button>
+    </header>
+
+    <!-- SECTION 1: CORE CONCEPTS -->
+    <section>
+      <h2>1. Core Concepts &amp; Formulas</h2>
+      <p>
+        <strong>Association Rule Mining</strong> finds interesting relationships (e.g., <em>"If a customer buys Bread and Milk, they also buy Butter"</em>) in large transactional databases. It has <strong>two main phases</strong>:
+      </p>
+      <ol>
+        <li><strong>Frequent Itemset Generation (Apriori):</strong> Find all itemsets whose support &ge; <code>min_sup</code>.</li>
+        <li><strong>Rule Generation:</strong> From each frequent itemset, generate strong rules whose confidence &ge; <code>min_conf</code>.</li>
+      </ol>
+
+      <div class="grid-2">
+        <div class="formula-box">
+          <div class="title">Support</div>
+          <code>Support(X &rarr; Y) = Count(X &cup; Y) / N</code>
+          <small>How frequently the items appear together in all <em>N</em> transactions. (Often given as raw count in CTs.)</small>
+        </div>
+
+        <div class="formula-box">
+          <div class="title">Confidence</div>
+          <code>Confidence(X &rarr; Y) = Support(X &cup; Y) / Support(X)</code>
+          <small>Probability of buying <em>Y</em> given that <em>X</em> is already bought. Measures rule strength.</small>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <div class="title">Lift (Bonus / Often Asked in Short Questions)</div>
+        <code>Lift(X &rarr; Y) = Confidence(X &rarr; Y) / Support(Y) = P(X &cup; Y) / [P(X) &middot; P(Y)]</code>
+        <small>
+          <strong>Lift &gt; 1:</strong> Positive correlation (buying X increases likelihood of Y) &nbsp;|&nbsp;
+          <strong>Lift = 1:</strong> Independent &nbsp;|&nbsp;
+          <strong>Lift &lt; 1:</strong> Negative correlation
+        </small>
+      </div>
+
+      <div class="callout tip">
+        <strong>The Apriori Property (Downward Closure):</strong><br />
+        <em>"All non-empty subsets of a frequent itemset must also be frequent."</em><br />
+        <strong>Contrapositive (used for Pruning):</strong> If an itemset is <em>infrequent</em>, all of its supersets are guaranteed to be infrequent — so we can prune them immediately without scanning the database!
+      </div>
+    </section>
+
+    <!-- SECTION 2: APRIORI ALGORITHM STEPS -->
+    <section>
+      <h2>2. How Apriori Works (Join &amp; Prune)</h2>
+      <ol>
+        <li><strong>Scan</strong> the database to count 1-itemsets (<code>C<sub>1</sub></code>) and keep those &ge; <code>min_sup</code> to form <code>L<sub>1</sub></code>.</li>
+        <li><strong>Join Step (<code>L<sub>k-1</sub> &bowtie; L<sub>k-1</sub></code>):</strong> Combine two frequent <code>(k-1)</code>-itemsets if their first <code>(k-2)</code> items are identical (items sorted alphabetically) to form candidate <code>k</code>-itemsets (<code>C<sub>k</sub></code>).</li>
+        <li><strong>Prune Step (Apriori Property):</strong> Remove any candidate in <code>C<sub>k</sub></code> that has a <code>(k-1)</code>-subset NOT present in <code>L<sub>k-1</sub></code>.</li>
+        <li><strong>Count &amp; Filter:</strong> Scan the database to count remaining candidates in <code>C<sub>k</sub></code>. Keep those &ge; <code>min_sup</code> to form <code>L<sub>k</sub></code>.</li>
+        <li><strong>Repeat</strong> until <code>L<sub>k</sub></code> or <code>C<sub>k</sub></code> is empty.</li>
+      </ol>
+    </section>
+
+    <!-- SECTION 3: WORKED EXAMPLE -->
+    <section>
+      <h2>3. Full Worked Example (Classic CT Problem)</h2>
+      <p>
+        <strong>Given:</strong> A database <em>D</em> with <strong>N = 9</strong> transactions.
+        Find all frequent itemsets using Apriori with <strong>min_sup = 2</strong> (22.2%), then generate strong association rules from <code>{A, B, E}</code> with <strong>min_conf = 70%</strong>.
+      </p>
+
+      <div class="table-wrap"><table>
+        <thead>
+          <tr><th>TID</th><th>Items Bought</th><th>TID</th><th>Items Bought</th><th>TID</th><th>Items Bought</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>T1</strong></td><td>A, B, E</td><td><strong>T4</strong></td><td>A, B, D</td><td><strong>T7</strong></td><td>A, C</td></tr>
+          <tr><td><strong>T2</strong></td><td>B, D</td><td><strong>T5</strong></td><td>A, C</td><td><strong>T8</strong></td><td>A, B, C, E</td></tr>
+          <tr><td><strong>T3</strong></td><td>B, C</td><td><strong>T6</strong></td><td>B, C</td><td><strong>T9</strong></td><td>A, B, C</td></tr>
+        </tbody>
+      </table></div>
+
+      <!-- STEP 1 -->
+      <h3><span class="step-label">Step 1</span> Generate C<sub>1</sub> &rarr; L<sub>1</sub> (1-Itemsets)</h3>
+      <div class="table-wrap"><table>
+        <thead>
+          <tr><th>Itemset</th><th>Support Count</th><th>Status (min_sup = 2)</th></tr>
+        </thead>
+        <tbody>
+          <tr class="kept"><td>{A}</td><td>6</td><td><span class="badge keep">Keep &rarr; L1</span></td></tr>
+          <tr class="kept"><td>{B}</td><td>7</td><td><span class="badge keep">Keep &rarr; L1</span></td></tr>
+          <tr class="kept"><td>{C}</td><td>6</td><td><span class="badge keep">Keep &rarr; L1</span></td></tr>
+          <tr class="kept"><td>{D}</td><td>2</td><td><span class="badge keep">Keep &rarr; L1</span></td></tr>
+          <tr class="kept"><td>{E}</td><td>2</td><td><span class="badge keep">Keep &rarr; L1</span></td></tr>
+        </tbody>
+      </table></div>
+
+      <!-- STEP 2 -->
+      <h3><span class="step-label">Step 2</span> Generate C<sub>2</sub> &rarr; L<sub>2</sub> (Join L<sub>1</sub> &bowtie; L<sub>1</sub>)</h3>
+      <p>All pairs of items from <code>L<sub>1</sub></code> give <code>5 &times; 4 / 2 = 10</code> candidates in <code>C<sub>2</sub></code>:</p>
+      <div class="table-wrap"><table>
+        <thead>
+          <tr><th>Itemset</th><th>Support Count</th><th>Status (min_sup = 2)</th></tr>
+        </thead>
+        <tbody>
+          <tr class="kept"><td>{A, B}</td><td>4</td><td><span class="badge keep">Keep &rarr; L2</span></td></tr>
+          <tr class="kept"><td>{A, C}</td><td>4</td><td><span class="badge keep">Keep &rarr; L2</span></td></tr>
+          <tr class="pruned"><td>{A, D}</td><td>1</td><td><span class="badge prune">Pruned (&lt; 2)</span></td></tr>
+          <tr class="kept"><td>{A, E}</td><td>2</td><td><span class="badge keep">Keep &rarr; L2</span></td></tr>
+          <tr class="kept"><td>{B, C}</td><td>4</td><td><span class="badge keep">Keep &rarr; L2</span></td></tr>
+          <tr class="kept"><td>{B, D}</td><td>2</td><td><span class="badge keep">Keep &rarr; L2</span></td></tr>
+          <tr class="kept"><td>{B, E}</td><td>2</td><td><span class="badge keep">Keep &rarr; L2</span></td></tr>
+          <tr class="pruned"><td>{C, D}</td><td>0</td><td><span class="badge prune">Pruned (&lt; 2)</span></td></tr>
+          <tr class="pruned"><td>{C, E}</td><td>1</td><td><span class="badge prune">Pruned (&lt; 2)</span></td></tr>
+          <tr class="pruned"><td>{D, E}</td><td>0</td><td><span class="badge prune">Pruned (&lt; 2)</span></td></tr>
+        </tbody>
+      </table></div>
+
+      <!-- STEP 3 -->
+      <h3><span class="step-label">Step 3</span> Generate C<sub>3</sub> &rarr; L<sub>3</sub> (Join L<sub>2</sub> &bowtie; L<sub>2</sub> + Apriori Pruning)</h3>
+      <p>
+        <strong>Join:</strong> Match pairs in <code>L<sub>2</sub></code> that share the same first item:
+        <code>{A, B}, {A, C}, {A, E}, {B, C}, {B, D}, {B, E}</code>.
+      </p>
+      <div class="table-wrap"><table>
+        <thead>
+          <tr><th>Candidate (After Join)</th><th>2-Subsets to Check in L<sub>2</sub></th><th>Apriori Prune Result</th><th>DB Count</th></tr>
+        </thead>
+        <tbody>
+          <tr class="kept">
+            <td>{A, B, C}</td>
+            <td>{A, B}, {A, C}, {B, C} &mdash; all in L<sub>2</sub></td>
+            <td><span class="badge keep">Survives</span></td>
+            <td><strong>2</strong> &rarr; L<sub>3</sub></td>
+          </tr>
+          <tr class="kept">
+            <td>{A, B, E}</td>
+            <td>{A, B}, {A, E}, {B, E} &mdash; all in L<sub>2</sub></td>
+            <td><span class="badge keep">Survives</span></td>
+            <td><strong>2</strong> &rarr; L<sub>3</sub></td>
+          </tr>
+          <tr class="pruned">
+            <td>{A, C, E}</td>
+            <td>{C, E} is <strong>NOT</strong> in L<sub>2</sub></td>
+            <td><span class="badge prune">Pruned before scan</span></td>
+            <td>&mdash;</td>
+          </tr>
+          <tr class="pruned">
+            <td>{B, C, D}</td>
+            <td>{C, D} is <strong>NOT</strong> in L<sub>2</sub></td>
+            <td><span class="badge prune">Pruned before scan</span></td>
+            <td>&mdash;</td>
+          </tr>
+          <tr class="pruned">
+            <td>{B, C, E}</td>
+            <td>{C, E} is <strong>NOT</strong> in L<sub>2</sub></td>
+            <td><span class="badge prune">Pruned before scan</span></td>
+            <td>&mdash;</td>
+          </tr>
+          <tr class="pruned">
+            <td>{B, D, E}</td>
+            <td>{D, E} is <strong>NOT</strong> in L<sub>2</sub></td>
+            <td><span class="badge prune">Pruned before scan</span></td>
+            <td>&mdash;</td>
+          </tr>
+        </tbody>
+      </table></div>
+      <p><strong>Result:</strong> <code>L<sub>3</sub> = { {A, B, C}: 2, {A, B, E}: 2 }</code>.</p>
+
+      <!-- STEP 4 -->
+      <h3><span class="step-label">Step 4</span> Check C<sub>4</sub> &rarr; Termination</h3>
+      <p>
+        Joining <code>{A, B, C}</code> and <code>{A, B, E}</code> gives <code>{A, B, C, E}</code>.
+        Its 3-subset <code>{A, C, E}</code> is <strong>not in L<sub>3</sub></strong>, so <code>{A, B, C, E}</code> is pruned.
+        <code>C<sub>4</sub> = &emptyset;</code> &rArr; <strong>Algorithm terminates!</strong>
+      </p>
+    </section>
+
+    <!-- SECTION 4: ASSOCIATION RULE GENERATION -->
+    <section>
+      <h2>4. Association Rule Generation</h2>
+      <p>
+        For each frequent itemset <strong>L</strong> (with |L| &ge; 2), generate every non-empty proper subset <strong>S &subset; L</strong> and output the rule:
+        <code>S &rarr; (L &minus; S)</code> if <code>Confidence = Count(L) / Count(S) &ge; min_conf</code>.
+      </p>
+      <p>
+        <strong>Example for <code>L = {A, B, E}</code></strong> (Support Count = 2, <code>min_conf = 70%</code>).
+        Total possible rules = <code>2<sup>3</sup> &minus; 2 = 6</code>:
+      </p>
+
+      <div class="table-wrap"><table>
+        <thead>
+          <tr>
+            <th>Rule (S &rarr; L &minus; S)</th>
+            <th>Calculation: Count(L) / Count(S)</th>
+            <th>Confidence</th>
+            <th>Lift</th>
+            <th>Result (&ge; 70%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>{A} &rarr; {B, E}</td>
+            <td>2 / 6</td>
+            <td>33.3%</td>
+            <td>1.50</td>
+            <td><span class="badge weak">Weak</span></td>
+          </tr>
+          <tr>
+            <td>{B} &rarr; {A, E}</td>
+            <td>2 / 7</td>
+            <td>28.6%</td>
+            <td>1.29</td>
+            <td><span class="badge weak">Weak</span></td>
+          </tr>
+          <tr class="kept">
+            <td><strong>{E} &rarr; {A, B}</strong></td>
+            <td>2 / 2</td>
+            <td><strong>100.0%</strong></td>
+            <td>2.25</td>
+            <td><span class="badge strong">Strong Rule</span></td>
+          </tr>
+          <tr>
+            <td>{A, B} &rarr; {E}</td>
+            <td>2 / 4</td>
+            <td>50.0%</td>
+            <td>2.25</td>
+            <td><span class="badge weak">Weak</span></td>
+          </tr>
+          <tr class="kept">
+            <td><strong>{A, E} &rarr; {B}</strong></td>
+            <td>2 / 2</td>
+            <td><strong>100.0%</strong></td>
+            <td>1.29</td>
+            <td><span class="badge strong">Strong Rule</span></td>
+          </tr>
+          <tr class="kept">
+            <td><strong>{B, E} &rarr; {A}</strong></td>
+            <td>2 / 2</td>
+            <td><strong>100.0%</strong></td>
+            <td>1.50</td>
+            <td><span class="badge strong">Strong Rule</span></td>
+          </tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- SECTION 5: EXAM CHEAT SHEET -->
+    <section>
+      <h2>5. CT Exam Cheat Sheet &amp; Common Mistakes</h2>
+      <div class="callout warn">
+        <strong>Watch out for these 4 common CT traps:</strong>
+        <ul>
+          <li><strong>Percentage vs. Count for min_sup:</strong> If <code>min_sup = 30%</code> and <code>N = 9</code>, then <code>0.30 &times; 9 = 2.7</code> &rarr; round <strong>UP</strong> (ceiling) to <code>3</code>. An itemset with count 2 is <em>not</em> frequent!</li>
+          <li><strong>Don't skip the Apriori Pruning step:</strong> In <code>C<sub>3</sub></code>, always explicitly show which candidates were pruned <em>before</em> scanning the database (teachers give marks specifically for this).</li>
+          <li><strong>Sort items alphabetically:</strong> Always keep itemsets sorted (e.g., <code>{A, B}</code>, not <code>{B, A}</code>) so the Join step works cleanly without duplicates.</li>
+          <li><strong>Number of rules from a k-itemset:</strong> Always <code>2<sup>k</sup> &minus; 2</code> (excludes empty set on left or right). For 3 items &rarr; 6 rules; for 2 items &rarr; 2 rules.</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

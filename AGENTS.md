@@ -12,23 +12,24 @@ plain HTML/CSS/JS and is edited by hand.
 
 ```
 index.html                       homepage — one card per subject
-DataMining/Notes/index.html      CSE 4891 Data Mining note
-Mad/Mad-Note/index.html          "Junaed's Notes" — MAD hub, links to 5 notes
-Mad/Mad-Note/*.html              the five MAD notes
+DataMining/index.html            CSE 4891 Data Mining hub, links to 2 notes
+DataMining/*.html                Data Mining notes
+Mad/index.html                   "Junaed's Notes" — MAD hub, links to 5 notes
+Mad/*.html                       the five MAD notes
 Os lab/*.html                    OS Lab notes
-Vector/Vector/index.html         MATH 2201 Vector note
+Vector/index.html                MATH 2201 Vector note
 ```
 
-`Mad/Mad-Note/index.html` is a hub page: the homepage shows a single MAD card,
-and the hub lists the individual notes. The notes' own `← Home` link points back
-at the hub.
+`Mad/index.html` and `DataMining/index.html` are hub pages: the homepage shows a
+single card per subject, and each hub lists its individual notes. The notes' own
+`← Home` link points back at their hub.
 
 ## Adding a note
 
 1. Drop the `.html` file in the right folder. Keep it self-contained: inline
    `<style>` and `<script>`, relative asset paths only, and
    `<meta name="viewport" content="width=device-width, initial-scale=1.0">`.
-2. Link it from the hub page of its folder (`Mad/Mad-Note/index.html`, etc.).
+2. Link it from the hub page of its folder (`Mad/index.html`, `DataMining/index.html`, etc.).
    The root homepage lists subjects, not individual files — only add a card
    there when a whole new subject folder appears.
 3. Give it a meaningful `<title>`; it is what shows in the browser tab.
