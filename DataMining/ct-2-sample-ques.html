@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apriori CT — Easy Q&amp;A Notes &amp; Solution</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 16px;
+      color: #111827;
+      background: #ffffff;
+      line-height: 1.6;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #111827;
+      padding-bottom: 12px;
+      margin-bottom: 28px;
+    }
+    h1 {
+      font-size: 1.5rem;
+      margin: 0;
+    }
+    .print-btn {
+      background: #111827;
+      color: #fff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 5px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    h2 {
+      font-size: 1.2rem;
+      margin-top: 32px;
+      margin-bottom: 14px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #d1d5db;
+    }
+    .qa {
+      margin-bottom: 18px;
+    }
+    .q {
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .a {
+      margin: 0;
+      color: #1f2937;
+    }
+    .a ul {
+      margin: 6px 0 0;
+      padding-left: 20px;
+    }
+    .a li {
+      margin-bottom: 4px;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #f3f4f6;
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 0.92em;
+    }
+    .formula {
+      display: block;
+      margin: 6px 0;
+      padding: 8px 12px;
+      background: #f9fafb;
+      border-left: 3px solid #111827;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.92rem;
+    }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 10px 0 18px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0;
+      font-size: 0.92rem;
+    }
+    th, td {
+      border: 1px solid #d1d5db;
+      padding: 7px 10px;
+      text-align: left;
+    }
+    th {
+      background: #f3f4f6;
+      font-weight: 600;
+    }
+    .pruned {
+      color: #991b1b;
+      background: #fef2f2;
+    }
+    .strong {
+      background: #f0fdf4;
+      font-weight: 600;
+    }
+    .step {
+      margin-top: 18px;
+      font-weight: 700;
+    }
+    @media (max-width: 600px) {
+      body { padding: 20px 14px 72px; }
+      .top-bar { flex-wrap: wrap; gap: 12px; }
+      h1 { font-size: 1.3rem; }
+    }
+    @media print {
+      .print-btn, .uiunotes-back-home { display: none; }
+      body { padding: 0; }
+      h2.page-break { page-break-before: always; }
+    }
+  </style>
+</head>
+<body>
+<!-- uiunotes:back-home:start -->
+<a href="index.html" class="uiunotes-back-home" aria-label="Back to Data Mining notes">&#8592; Home</a>
+<style>
+.uiunotes-back-home{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;background:#161b22;color:#e6edf3;border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 18px rgba(0,0,0,.35);font:600 14px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;text-decoration:none;opacity:.92;transition:opacity .15s,transform .12s}
+.uiunotes-back-home:hover{opacity:1;transform:translateY(-1px)}
+@media (max-width:600px){.uiunotes-back-home{right:12px;bottom:12px;padding:12px 18px;font-size:15px}}
+</style>
+<!-- uiunotes:back-home:end -->
+
+  <div class="top-bar">
+    <h1>Apriori &amp; Association Rules — CT Q&amp;A</h1>
+    <button class="print-btn" onclick="window.print()">Print / PDF</button>
+  </div>
+
+  <!-- PART 1: THEORY Q&A -->
+  <h2>Part 1: Theoretical Questions &amp; Answers</h2>
+
+  <div class="qa">
+    <div class="q">Q1. What is an itemset and what is an association rule?</div>
+    <div class="a">
+      <ul>
+        <li><strong>Itemset:</strong> A group of one or more items bought together (e.g., <code>{A, B}</code>). An itemset with <em>k</em> items is a <strong>k-itemset</strong>.</li>
+        <li><strong>Association Rule:</strong> An if-then pattern written as <code>X &rarr; Y</code> (meaning: if a customer buys <em>X</em>, they also buy <em>Y</em>), where <em>X</em> and <em>Y</em> have no items in common (<code>X &cap; Y = &emptyset;</code>).</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="q">Q2. What is a frequent itemset and what is a strong rule?</div>
+    <div class="a">
+      <ul>
+        <li><strong>Frequent Itemset:</strong> An itemset whose support is greater than or equal to <code>min_sup</code>.</li>
+        <li><strong>Strong Rule:</strong> A rule <code>X &rarr; Y</code> that satisfies <strong>both</strong> <code>support &ge; min_sup</code> and <code>confidence &ge; min_conf</code>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="q">Q3. State the Apriori property and its contrapositive.</div>
+    <div class="a">
+      <ul>
+        <li><strong>Apriori Property:</strong> Every non-empty subset of a frequent itemset must also be frequent.</li>
+        <li><strong>Contrapositive:</strong> If an itemset is <strong>infrequent</strong>, then all of its <strong>supersets</strong> must also be infrequent.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="q">Q4. How does the Apriori property help in search space pruning?</div>
+    <div class="a">
+      With <em>d</em> items, there are <code>2<sup>d</sup> &minus; 1</code> possible itemsets—too many to check one by one. Using the contrapositive, as soon as an itemset fails <code>min_sup</code> (e.g., <code>{D}</code>), we immediately skip all of its supersets (<code>{A,D}, {B,D}, {A,B,D}</code>, etc.). Before scanning the database for <code>C<sub>k</sub></code>, any candidate that contains an infrequent <code>(k&minus;1)</code>-subset is deleted, which saves both candidate checks and database scans.
+    </div>
+  </div>
+
+  <div class="qa">
+    <div class="q">Q5. Define Support (of an itemset and a rule) and Confidence (of a rule).</div>
+    <div class="a">
+      <ul>
+        <li><strong>Support of an Itemset <code>X</code>:</strong> Fraction of all <em>N</em> transactions that contain <em>X</em>.
+          <span class="formula">Support(X) = Count(X) / N</span>
+        </li>
+        <li><strong>Support of a Rule <code>X &rarr; Y</code>:</strong> Fraction of all <em>N</em> transactions that contain <strong>both</strong> <em>X</em> and <em>Y</em>.
+          <span class="formula">Support(X &rarr; Y) = Count(X &cup; Y) / N</span>
+        </li>
+        <li><strong>Confidence of a Rule <code>X &rarr; Y</code>:</strong> Out of all transactions containing <em>X</em>, the fraction that also contain <em>Y</em>. It is the conditional probability <code>P(Y | X)</code> and shows how reliable the rule is.
+          <span class="formula">Confidence(X &rarr; Y) = Count(X &cup; Y) / Count(X)</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- PART 2: CLASS TEST SOLUTION -->
+  <h2 class="page-break">Part 2: Class Test Solution (20 Marks)</h2>
+
+  <p>
+    <strong>Given:</strong> <code>N = 6</code> transactions, <code>min_support = 50% = 0.50 &times; 6 = 3</code>, <code>min_confidence = 70%</code>.
+  </p>
+
+  <div class="table-wrap"><table>
+    <thead>
+      <tr><th>TID</th><th>Items</th><th>TID</th><th>Items</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>T1</td><td>A, B, C</td><td>T4</td><td>A, C, D</td></tr>
+      <tr><td>T2</td><td>A, B, D</td><td>T5</td><td>B, C, E</td></tr>
+      <tr><td>T3</td><td>A, B, C, E</td><td>T6</td><td>A, B, C</td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- Q1(a) -->
+  <div class="qa">
+    <div class="q">Q1(a). Use Apriori to find all frequent itemsets (C<sub>1</sub>, L<sub>1</sub>, C<sub>2</sub>, L<sub>2</sub>, C<sub>3</sub>, L<sub>3</sub>). [10 Marks]</div>
+
+    <div class="step">Step 1: C<sub>1</sub> &rarr; L<sub>1</sub></div>
+    <div class="table-wrap"><table>
+      <thead>
+        <tr><th>C<sub>1</sub></th><th>Count</th><th>Transactions</th><th>Decision (&ge; 3)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>{A}</td><td>5</td><td>T1, T2, T3, T4, T6</td><td>Keep &rarr; L<sub>1</sub></td></tr>
+        <tr><td>{B}</td><td>5</td><td>T1, T2, T3, T5, T6</td><td>Keep &rarr; L<sub>1</sub></td></tr>
+        <tr><td>{C}</td><td>5</td><td>T1, T3, T4, T5, T6</td><td>Keep &rarr; L<sub>1</sub></td></tr>
+        <tr class="pruned"><td>{D}</td><td>2</td><td>T2, T4</td><td>Pruned (&lt; 3)</td></tr>
+        <tr class="pruned"><td>{E}</td><td>2</td><td>T3, T5</td><td>Pruned (&lt; 3)</td></tr>
+      </tbody>
+    </table></div>
+    <p><strong>L<sub>1</sub> =</strong> <code>{A}: 5, {B}: 5, {C}: 5</code></p>
+
+    <div class="step">Step 2: C<sub>2</sub> &rarr; L<sub>2</sub></div>
+    <p>
+      <strong>Join (L<sub>1</sub> &bowtie; L<sub>1</sub>):</strong> Pair items from L<sub>1</sub> &rarr; <code>{A, B}, {A, C}, {B, C}</code>.<br />
+      <strong>Prune:</strong> All 1-item subsets are in L<sub>1</sub>, so nothing is pruned.
+    </p>
+    <div class="table-wrap"><table>
+      <thead>
+        <tr><th>C<sub>2</sub></th><th>Count</th><th>Transactions</th><th>Decision (&ge; 3)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>{A, B}</td><td>4</td><td>T1, T2, T3, T6</td><td>Keep &rarr; L<sub>2</sub></td></tr>
+        <tr><td>{A, C}</td><td>4</td><td>T1, T3, T4, T6</td><td>Keep &rarr; L<sub>2</sub></td></tr>
+        <tr><td>{B, C}</td><td>4</td><td>T1, T3, T5, T6</td><td>Keep &rarr; L<sub>2</sub></td></tr>
+      </tbody>
+    </table></div>
+    <p><strong>L<sub>2</sub> =</strong> <code>{A, B}: 4, {A, C}: 4, {B, C}: 4</code></p>
+
+    <div class="step">Step 3: C<sub>3</sub> &rarr; L<sub>3</sub></div>
+    <p>
+      <strong>Join (L<sub>2</sub> &bowtie; L<sub>2</sub>):</strong> <code>{A, B}</code> and <code>{A, C}</code> share the same first item <code>A</code> &rarr; <code>{A, B, C}</code>.<br />
+      <strong>Prune:</strong> Check all 2-item subsets of <code>{A, B, C}</code>: <code>{A, B}</code>, <code>{A, C}</code>, and <code>{B, C}</code> are all in L<sub>2</sub>, so <code>{A, B, C}</code> is kept.
+    </p>
+    <div class="table-wrap"><table>
+      <thead>
+        <tr><th>C<sub>3</sub></th><th>Count</th><th>Transactions</th><th>Decision (&ge; 3)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>{A, B, C}</td><td>3</td><td>T1, T3, T6</td><td>Keep &rarr; L<sub>3</sub></td></tr>
+      </tbody>
+    </table></div>
+    <p><strong>L<sub>3</sub> =</strong> <code>{A, B, C}: 3</code></p>
+
+    <p>
+      <strong>Stop:</strong> Only 1 itemset in L<sub>3</sub>, so C<sub>4</sub> cannot be formed.<br />
+      <strong>All Frequent Itemsets:</strong> <code>{A}, {B}, {C}, {A, B}, {A, C}, {B, C}, {A, B, C}</code>
+    </p>
+  </div>
+
+  <!-- Q1(b) -->
+  <div class="qa">
+    <div class="q">Q1(b). Generate all rules from {A, B, C}, show confidence, and list strong rules (&ge; 70%). [5 Marks]</div>
+    <p>
+      For <code>L = {A, B, C}</code> (Count = 3), total rules = <code>2<sup>3</sup> &minus; 2 = 6</code>. Formula: <code>Confidence = Count(A, B, C) / Count(LHS)</code>.
+    </p>
+    <div class="table-wrap"><table>
+      <thead>
+        <tr><th>Rule</th><th>Calculation</th><th>Confidence</th><th>Strong (&ge; 70%)?</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>{A} &rarr; {B, C}</td><td>3 / 5</td><td>60%</td><td>No</td></tr>
+        <tr><td>{B} &rarr; {A, C}</td><td>3 / 5</td><td>60%</td><td>No</td></tr>
+        <tr><td>{C} &rarr; {A, B}</td><td>3 / 5</td><td>60%</td><td>No</td></tr>
+        <tr class="strong"><td>{A, B} &rarr; {C}</td><td>3 / 4</td><td>75%</td><td>Yes (Strong)</td></tr>
+        <tr class="strong"><td>{A, C} &rarr; {B}</td><td>3 / 4</td><td>75%</td><td>Yes (Strong)</td></tr>
+        <tr class="strong"><td>{B, C} &rarr; {A}</td><td>3 / 4</td><td>75%</td><td>Yes (Strong)</td></tr>
+      </tbody>
+    </table></div>
+    <p>
+      <strong>Strong Rules:</strong> <code>{A, B} &rarr; {C}</code>, <code>{A, C} &rarr; {B}</code>, and <code>{B, C} &rarr; {A}</code> (all 75%).
+    </p>
+  </div>
+
+  <!-- Q2 -->
+  <div class="qa">
+    <div class="q">Q2. Explain the interpretation of confidence of a rule. State the Apriori property. [5 Marks]</div>
+    <div class="a">
+      <ul>
+        <li><strong>Confidence Interpretation:</strong> Confidence of <code>X &rarr; Y</code> is the conditional probability <code>P(Y | X) = Count(X &cup; Y) / Count(X)</code>. It tells us what percentage of transactions containing <em>X</em> also contain <em>Y</em> (how reliable the rule is). For example, 75% confidence for <code>{A, B} &rarr; {C}</code> means 75% of customers who buy A and B also buy C.</li>
+        <li><strong>Apriori Property:</strong> All non-empty subsets of a frequent itemset must also be frequent. (Equivalently, if an itemset is infrequent, all of its supersets are also infrequent, so we can prune them without scanning the database.)</li>
+      </ul>
+    </div>
+  </div>
+
+</body>
+</html>

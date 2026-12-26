@@ -12,7 +12,7 @@ plain HTML/CSS/JS and is edited by hand.
 
 ```
 index.html                       homepage — one card per subject
-DataMining/index.html            CSE 4891 Data Mining hub, links to 2 notes
+DataMining/index.html            CSE 4891 Data Mining hub, links to 3 notes
 DataMining/*.html                Data Mining notes
 Mad/index.html                   "Junaed's Notes" — MAD hub, links to 5 notes
 Mad/*.html                       the five MAD notes
