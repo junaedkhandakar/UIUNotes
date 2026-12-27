@@ -786,6 +786,9 @@ function updateProgress() {
   text.textContent = done + ' / ' + boxes.length + ' ready';
 }
 boxes.forEach(b => b.addEventListener('change', updateProgress));
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('../sw.js', { scope: '../' });
+}
 </script>
 </body>
 </html>

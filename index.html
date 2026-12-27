@@ -189,5 +189,10 @@ footer {
 
   <footer>Made by Junaed Khandakar &middot; UIU, CSE</footer>
 </div>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js');
+}
+</script>
 </body>
 </html>
