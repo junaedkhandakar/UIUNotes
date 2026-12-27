@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OS Lab CT Cheat Sheet — Pipes &amp; Synchronization</title>
-<meta name="description" content="High-yield OS Lab CT cheat sheet covering pipes, fork, mutexes, semaphores, turn ordering, producer-consumer, and common exam traps.">
+<title>OS Lab CT Cheat Sheet — Pipes, Threads, Mutex &amp; Semaphores</title>
+<meta name="description" content="Complete OS Lab CT cheat sheet with runnable C code and line-by-line explanations for pipes, threads, mutex, semaphores, P2P turn order, producer-consumer, and thread+pipe.">
 <style>
 :root {
   --bg: #f8f7f3;
@@ -17,6 +17,8 @@
   --acc-soft: rgba(11, 110, 105, 0.10);
   --warn-bg: #fff5e6;
   --warn-bd: #d97706;
+  --tip-bg: #ecfdf5;
+  --tip-bd: #059669;
   --code-bg: #f1efe8;
   --radius: 12px;
 }
@@ -32,6 +34,8 @@
     --acc-soft: rgba(92, 212, 202, 0.14);
     --warn-bg: rgba(217, 119, 6, 0.14);
     --warn-bd: #f59e0b;
+    --tip-bg: rgba(5, 150, 105, 0.14);
+    --tip-bd: #34d399;
     --code-bg: #1c2228;
   }
 }
@@ -44,7 +48,7 @@ body {
   font: 16px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
 }
 main {
-  max-width: 820px;
+  max-width: 840px;
   margin: 0 auto;
   padding: 24px 16px 88px;
 }
@@ -90,7 +94,7 @@ nav a {
 }
 nav a:hover { border-color: var(--acc); }
 
-section { margin-top: 32px; }
+section { margin-top: 34px; }
 h2 {
   font-size: 22px;
   line-height: 1.25;
@@ -101,11 +105,25 @@ h2 {
 }
 h3 {
   font-size: 17.5px;
-  margin: 18px 0 8px;
+  margin: 20px 0 8px;
 }
 p, li { overflow-wrap: anywhere; }
 ul, ol { padding-left: 22px; margin: 8px 0 14px; }
 li { margin-bottom: 6px; }
+
+.explain {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--tip-bd);
+  border-radius: 10px;
+  padding: 12px 15px;
+  margin: 12px 0;
+}
+.explain strong.etitle {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--acc);
+}
 
 .callout {
   border-left: 4px solid var(--warn-bd);
@@ -262,250 +280,485 @@ details > *:not(summary) { margin-top: 8px; }
 
 <main>
   <header>
-    <p class="eyebrow">CSE 4502 &middot; OS Lab &middot; CT Cheat Sheet</p>
-    <h1>Pipes &amp; Synchronization Cheat Sheet</h1>
-    <p class="subtitle">Zero fluff — mental models, exact C code skeletons, and the exact traps teachers test in CT.</p>
+    <p class="eyebrow">CSE 4502 &middot; OS Lab &middot; Master CT Cheat Sheet</p>
+    <h1>Pipes, Threads, Mutex &amp; Semaphores</h1>
+    <p class="subtitle">Every CT pattern with complete runnable C code + line-by-line plain-English explanations so you can solve any question.</p>
     <nav>
-      <a href="#pipes">1. Pipes</a>
-      <a href="#mutex">2. Mutex</a>
-      <a href="#sem">3. Semaphores</a>
-      <a href="#patterns">4. Patterns</a>
-      <a href="#traps">5. CT Traps</a>
-      <a href="#selftest">6. Quick Self-Test</a>
+      <a href="#pipes">1. Pipes (p2c/c2p)</a>
+      <a href="#threads">2. Threads</a>
+      <a href="#mutex">3. Mutex</a>
+      <a href="#sem">4. Sem (Slots)</a>
+      <a href="#p2p">5. Sem P2P / Turn</a>
+      <a href="#pc">6. Producer–Consumer</a>
+      <a href="#tpipe">7. Thread + Pipe</a>
+      <a href="#traps">8. CT Traps</a>
+      <a href="#selftest">9. Self-Test</a>
     </nav>
   </header>
 
   <section id="pipes">
-    <h2>Part 1: Pipes (<code>fork</code> + <code>pipe</code>)</h2>
+    <h2>1. Pipes: 1-Way &amp; 2-Way (<code>p2c</code> / <code>c2p</code>)</h2>
     <p><code>fork()</code> clones memory — parent and child <b>cannot</b> see each other's variable changes. A <b>pipe</b> is a 1-way tube in the kernel:</p>
-
     <div class="diagram">Writer ──▶ write(p[1], ...) ──▶ [ PIPE ] ──▶ read(p[0], ...) ──▶ Reader</div>
-
     <ul>
-      <li><code>p[0]</code> = <b>Read</b> (like <code>stdin</code> = 0)</li>
-      <li><code>p[1]</code> = <b>Write</b> (like <code>stdout</code> = 1)</li>
+      <li><code>p[0]</code> = <b>Read</b> (like <code>stdin</code> = 0) &middot; <code>p[1]</code> = <b>Write</b> (like <code>stdout</code> = 1)</li>
+      <li><b>5-Step Order:</b> <code>pipe()</code> → <code>fork()</code> → <code>close()</code> unused ends → <code>read/write</code> → <code>close()</code> used ends + <code>wait(NULL)</code>.</li>
+      <li><b>Int:</b> <code>write(p[1], &amp;x, sizeof(x));</code> &middot; <b>String:</b> <code>write(p[1], s, strlen(s) + 1);</code> (<code>+ 1</code> sends <code>'\0'</code>).</li>
     </ul>
 
-    <h3>The 5-Step Pipe Recipe (NEVER break this order)</h3>
-    <ol>
-      <li><code>int p[2]; pipe(p);</code> — <b>ALWAYS before <code>fork()</code></b> (otherwise child doesn't share the pipe!).</li>
-      <li><code>int rc = fork();</code></li>
-      <li><b>Close unused ends</b> in BOTH processes (writer closes <code>p[0]</code>, reader closes <code>p[1]</code>).</li>
-      <li><code>write()</code> / <code>read()</code>.</li>
-      <li>Close used ends + parent calls <code>wait(NULL)</code>.</li>
-    </ol>
-
-    <h3>Sending <code>int</code> vs Sending <code>char[]</code></h3>
-    <ul>
-      <li><b>Number:</b> <code>write(p[1], &amp;x, sizeof(x));</code> and <code>read(p[0], &amp;x, sizeof(x));</code></li>
-      <li><b>String:</b> <code>write(p[1], s, strlen(s) + 1);</code> (the <code>+ 1</code> sends <code>'\0'</code>!) and <code>read(p[0], buf, sizeof(buf));</code></li>
-      <li><b>Two-way talk:</b> Need <b>TWO pipes</b> (<code>p2c[2]</code> for parent→child, <code>c2p[2]</code> for child→parent). Never read and write on the same pipe in both directions.</li>
-    </ul>
-
-    <h3>Two-Way Pipe Skeleton (memorize this — covers 1-way too)</h3>
+    <h3>Complete 2-Way Pipe Code (<code>p2c</code> + <code>c2p</code>)</h3>
     <div class="code-box">
-      <span class="code-label">C Skeleton</span>
+      <span class="code-label">two_way_pipe.c</span>
       <button class="copy-btn" type="button">Copy</button>
-      <pre><code>int p2c[2], c2p[2];
-pipe(p2c);
-pipe(c2p);
+      <pre><code>#include &lt;stdio.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;sys/wait.h&gt;
 
-if (fork() == 0) {
-    close(p2c[1]);
-    close(c2p[0]);
-    int x;
-    read(p2c[0], &amp;x, sizeof(x));
-    x = x * 2;
-    write(c2p[1], &amp;x, sizeof(x));
-    close(p2c[0]);
-    close(c2p[1]);
+int main() {
+    int p2c[2], c2p[2];
+    pipe(p2c);
+    pipe(c2p);
+
+    if (fork() == 0) {
+        close(p2c[1]);
+        close(c2p[0]);
+        int x;
+        read(p2c[0], &amp;x, sizeof(x));
+        x = x * 2;
+        write(c2p[1], &amp;x, sizeof(x));
+        close(p2c[0]);
+        close(c2p[1]);
+        return 0;
+    } else {
+        close(p2c[0]);
+        close(c2p[1]);
+        int x = 5, ans;
+        write(p2c[1], &amp;x, sizeof(x));
+        read(c2p[0], &amp;ans, sizeof(ans));
+        close(p2c[1]);
+        close(c2p[0]);
+        wait(NULL);
+        printf("Result = %d\n", ans);
+    }
     return 0;
-} else {
-    close(p2c[0]);
-    close(c2p[1]);
-    int x = 5, ans;
-    write(p2c[1], &amp;x, sizeof(x));
-    read(c2p[0], &amp;ans, sizeof(ans));
-    close(p2c[1]);
-    close(c2p[0]);
-    wait(NULL);
-    printf("%d\n", ans);
 }</code></pre>
     </div>
 
-    <h3>How <code>p2c</code> and <code>c2p</code> Actually Work (Line-by-Line)</h3>
-    <p>Think of <b>two one-way roads</b> between Parent and Child:</p>
-    <div class="diagram">Road 1 (p2c = Parent to Child):  Parent writes p2c[1] ──▶ Child reads p2c[0]
+    <div class="explain">
+      <strong class="etitle">Line-by-Line Explanation (Think: Two One-Way Roads)</strong>
+      <div class="diagram">Road 1 (p2c = Parent to Child):  Parent writes p2c[1] ──▶ Child reads p2c[0]
 Road 2 (c2p = Child to Parent):  Parent reads c2p[0]  ◀── Child writes c2p[1]</div>
-    <ul>
-      <li><b><code>int p2c[2], c2p[2];</code> + <code>pipe(p2c); pipe(c2p);</code></b> — Creates both tubes <i>before</i> <code>fork()</code> so both processes hold all 4 ends.</li>
-      <li><b>Inside the Parent (<code>else</code>):</b>
-        <ul>
-          <li><code>close(p2c[0]);</code> — Parent only <i>writes</i> on <code>p2c</code>, so close its read end.</li>
-          <li><code>close(c2p[1]);</code> — Parent only <i>reads</i> on <code>c2p</code>, so close its write end.</li>
-          <li><code>write(p2c[1], &amp;x, sizeof(x));</code> — Drops <code>5</code> into Road 1.</li>
-          <li><code>read(c2p[0], &amp;ans, sizeof(ans));</code> — Waits (sleeps) on Road 2 until the child sends back the answer.</li>
-          <li>Closes its remaining two ends and calls <code>wait(NULL);</code> so the child finishes cleanly.</li>
-        </ul>
-      </li>
-      <li><b>Inside the Child (<code>fork() == 0</code>):</b>
-        <ul>
-          <li><code>close(p2c[1]);</code> — Child only <i>reads</i> on <code>p2c</code>, so close its write end.</li>
-          <li><code>close(c2p[0]);</code> — Child only <i>writes</i> on <code>c2p</code>, so close its read end.</li>
-          <li><code>read(p2c[0], &amp;x, sizeof(x));</code> — Waits until Parent sends <code>5</code> on Road 1.</li>
-          <li><code>x = x * 2;</code> — Computes <code>10</code>.</li>
-          <li><code>write(c2p[1], &amp;x, sizeof(x));</code> — Sends <code>10</code> back to Parent on Road 2, closes its ends, and exits with <code>return 0;</code>.</li>
-        </ul>
-      </li>
-    </ul>
-    <p><b>Shortcut to never mix up <code>close()</code>:</b> Ask yourself <i>"What does THIS process do on this pipe?"</i> If it writes → close <code>[0]</code>. If it reads → close <code>[1]</code>.</p>
+      <ul>
+        <li><code>pipe(p2c); pipe(c2p);</code> — Create both pipes <b>before</b> <code>fork()</code> so both processes inherit all 4 ends.</li>
+        <li><b>Child (<code>fork() == 0</code>):</b> Reads on <code>p2c</code> → closes <code>p2c[1]</code>. Writes on <code>c2p</code> → closes <code>c2p[0]</code>. Calls <code>read(p2c[0], ...)</code> (sleeps until Parent writes), doubles <code>x</code>, writes back on <code>c2p[1]</code>, closes used ends, exits.</li>
+        <li><b>Parent (<code>else</code>):</b> Writes on <code>p2c</code> → closes <code>p2c[0]</code>. Reads on <code>c2p</code> → closes <code>c2p[1]</code>. Writes <code>5</code>, sleeps on <code>read(c2p[0], ...)</code> until Child sends <code>10</code>, closes ends, calls <code>wait(NULL)</code>.</li>
+        <li><b>Shortcut for <code>close()</code>:</b> Ask <i>"What does THIS process do on this pipe?"</i> Writes → close <code>[0]</code>. Reads → close <code>[1]</code>.</li>
+      </ul>
+    </div>
+  </section>
 
-    <div class="callout">
-      <strong>Pipe CT Traps</strong>
-      1. <b>Program hangs on <code>read()</code> forever</b> → Someone forgot to <code>close()</code> the unused write end (<code>p[1]</code>). <code>read()</code> only returns <code>0</code> (EOF) when <b>every</b> write end is closed.<br>
-      2. <b>Fork bomb in a loop</b> → Child forgot <code>return 0;</code> inside <code>for (...) { if (fork() == 0) { ... return 0; } }</code>.<br>
-      3. <b>Need <code>N</code> children to finish</b> → Call <code>wait(NULL)</code> <b><code>N</code> times</b> in a loop.
+  <section id="threads">
+    <h2>2. Threads (<code>pthread_create</code> &amp; <code>pthread_join</code>)</h2>
+    <p>All threads inside one process <b>share global variables</b>. You pass each thread an argument via <code>void*</code>.</p>
+
+    <div class="code-box">
+      <span class="code-label">threads_basic.c</span>
+      <button class="copy-btn" type="button">Copy</button>
+      <pre><code>#include &lt;stdio.h&gt;
+#include &lt;pthread.h&gt;
+
+void* worker(void* arg) {
+    int id = *(int*)arg;
+    printf("Hello from Thread %d\n", id);
+    return NULL;
+}
+
+int main() {
+    pthread_t t[4];
+    int id[4], i;
+
+    for (i = 0; i &lt; 4; i++) {
+        id[i] = i + 1;
+        pthread_create(&amp;t[i], NULL, worker, &amp;id[i]);
+    }
+    for (i = 0; i &lt; 4; i++) {
+        pthread_join(t[i], NULL);
+    }
+    return 0;
+}</code></pre>
+    </div>
+
+    <div class="explain">
+      <strong class="etitle">Line-by-Line Explanation</strong>
+      <ul>
+        <li><code>void* worker(void* arg)</code> — Every thread function MUST have this exact signature (takes <code>void*</code>, returns <code>void*</code>).</li>
+        <li><code>int id = *(int*)arg;</code> — Casts the generic pointer <code>void*</code> back to <code>int*</code>, then <code>*</code> reads the integer value.</li>
+        <li><code>id[i] = i + 1; pthread_create(&amp;t[i], NULL, worker, &amp;id[i]);</code> — Give every thread its <b>own slot</b> <code>&amp;id[i]</code>. Never pass <code>&amp;i</code> because the loop mutates <code>i</code> while threads are starting!</li>
+        <li><code>pthread_join(t[i], NULL);</code> — Makes <code>main()</code> wait for thread <code>i</code> to finish (like <code>wait(NULL)</code> for processes).</li>
+        <li><b>Compile:</b> <code>gcc threads_basic.c -o prog -lpthread</code></li>
+      </ul>
     </div>
   </section>
 
   <section id="mutex">
-    <h2>Part 2: Synchronization — Mutex</h2>
-    <p><b>Why do we need it? (Race Condition):</b> Threads <b>share</b> global variables. <code>x++</code> is actually 3 steps: <b>read → add → write</b>. If two threads read <code>x = 5</code> at the same time, both write <code>6</code> — one update is lost. The code touching shared data is the <b>critical section</b>.</p>
+    <h2>3. Mutex (<code>pthread_mutex_t</code>) — Protecting Shared Data</h2>
+    <p>When multiple threads read &amp; modify a shared global variable (<code>tickets--</code>, <code>total += local</code>), their steps interleave (<b>race condition</b>). A <b>mutex</b> is a single key: only 1 thread enters the critical section at a time.</p>
 
-    <h3>Tool 1: Mutex (<code>pthread_mutex_t</code>) — "1 Bathroom Key"</h3>
-    <p>Use when <b>only 1 thread</b> may touch a shared variable at a time (counters, ticket selling, bank balance).</p>
     <div class="code-box">
-      <span class="code-label">Mutex Pattern</span>
+      <span class="code-label">mutex_tickets.c</span>
       <button class="copy-btn" type="button">Copy</button>
-      <pre><code>pthread_mutex_t lock;
+      <pre><code>#include &lt;stdio.h&gt;
+#include &lt;pthread.h&gt;
 
-pthread_mutex_init(&amp;lock, NULL);
+int tickets = 5;
+pthread_mutex_t lock;
 
-pthread_mutex_lock(&amp;lock);
-if (tickets &gt; 0) {
-    tickets--;
-    pthread_mutex_unlock(&amp;lock);
-} else {
-    pthread_mutex_unlock(&amp;lock);
-    break;
+void* sell(void* arg) {
+    int id = *(int*)arg;
+    while (1) {
+        pthread_mutex_lock(&amp;lock);
+        if (tickets &gt; 0) {
+            tickets--;
+            printf("[Agent %d] Sold. Left: %d\n", id, tickets);
+            pthread_mutex_unlock(&amp;lock);
+        } else {
+            pthread_mutex_unlock(&amp;lock);
+            break;
+        }
+    }
+    return NULL;
 }
 
-pthread_mutex_destroy(&amp;lock);</code></pre>
+int main() {
+    pthread_t t[3];
+    int id[3], i;
+    pthread_mutex_init(&amp;lock, NULL);
+
+    for (i = 0; i &lt; 3; i++) {
+        id[i] = i + 1;
+        pthread_create(&amp;t[i], NULL, sell, &amp;id[i]);
+    }
+    for (i = 0; i &lt; 3; i++) {
+        pthread_join(t[i], NULL);
+    }
+    pthread_mutex_destroy(&amp;lock);
+    return 0;
+}</code></pre>
     </div>
-    <p><b>Rule:</b> ALWAYS call <code>pthread_mutex_unlock(&amp;lock)</code> before <code>break</code> or <code>return</code>!</p>
+
+    <div class="explain">
+      <strong class="etitle">Line-by-Line Explanation</strong>
+      <ul>
+        <li><code>pthread_mutex_init(&amp;lock, NULL);</code> — Always initialize before spawning threads.</li>
+        <li><code>pthread_mutex_lock(&amp;lock);</code> — Placed <b>BEFORE</b> <code>if (tickets &gt; 0)</code> so checking and decrementing happen as one indivisible (atomic) step.</li>
+        <li><code>else { pthread_mutex_unlock(&amp;lock); break; }</code> — <b>CRITICAL:</b> Always unlock BEFORE <code>break</code> or <code>return</code>, otherwise other threads wait forever (deadlock!).</li>
+        <li><code>pthread_mutex_destroy(&amp;lock);</code> — Clean up after all threads are joined.</li>
+      </ul>
+    </div>
   </section>
 
   <section id="sem">
-    <h2>Tool 2: Semaphore (<code>sem_t</code>) — "K Parking Spots / ICU Beds"</h2>
-    <p>A semaphore is an integer counter (<code>&gt;= 0</code>):</p>
-    <ul>
-      <li><code>sem_init(&amp;s, 0, K);</code> → <code>0</code> = shared between threads, <code>K</code> = starting count.</li>
-      <li><code>sem_wait(&amp;s);</code> → if <code>s &gt; 0</code>, does <code>s--</code> and enters; if <code>s == 0</code>, <b>sleeps</b>.</li>
-      <li><code>sem_post(&amp;s);</code> → does <code>s++</code> and wakes a sleeping thread.</li>
-    </ul>
+    <h2>4. Semaphore (<code>sem_t</code>) — Limiting <code>B</code> Slots at Once</h2>
+    <p>A mutex only allows <b>1</b> thread. A <b>semaphore</b> starts at a number <code>B</code> (like <code>B</code> ICU beds or parking spots) and lets up to <code>B</code> threads run at the same time.</p>
 
-    <h3>Mutex vs Semaphore (guaranteed theory / viva question)</h3>
     <div class="table-wrap">
       <table>
         <thead>
           <tr><th></th><th>Mutex</th><th>Semaphore</th></tr>
         </thead>
         <tbody>
-          <tr><td>Value</td><td>Locked / Unlocked (1 at a time)</td><td>Counter <code>0, 1, 2, ...</code></td></tr>
-          <tr><td>Who unlocks / posts</td><td><b>Only the thread that locked it</b></td><td><b>Any thread</b></td></tr>
-          <tr><td>Used for</td><td>Protecting shared data</td><td>Limiting <code>K</code> slots OR ordering threads</td></tr>
+          <tr><td>Value</td><td>Locked / Unlocked (1 thread)</td><td>Counter <code>0, 1, 2, ...</code></td></tr>
+          <tr><td>Who unlocks/posts</td><td><b>Only the thread that locked it</b></td><td><b>Any thread</b></td></tr>
+          <tr><td>Used for</td><td>Protecting shared variables</td><td>Limiting <code>K</code> slots OR signalling turn order</td></tr>
         </tbody>
       </table>
     </div>
+
+    <div class="code-box">
+      <span class="code-label">sem_beds.c</span>
+      <button class="copy-btn" type="button">Copy</button>
+      <pre><code>#include &lt;stdio.h&gt;
+#include &lt;pthread.h&gt;
+#include &lt;semaphore.h&gt;
+#include &lt;unistd.h&gt;
+
+sem_t beds;
+pthread_mutex_t lock;
+int inUse = 0;
+
+void* patient(void* arg) {
+    int id = *(int*)arg;
+    sem_wait(&amp;beds);
+
+    pthread_mutex_lock(&amp;lock);
+    inUse++;
+    printf("[Patient %d] Admitted. In use: %d\n", id, inUse);
+    pthread_mutex_unlock(&amp;lock);
+
+    sleep(1);
+
+    pthread_mutex_lock(&amp;lock);
+    inUse--;
+    printf("[Patient %d] Discharged.\n", id);
+    pthread_mutex_unlock(&amp;lock);
+
+    sem_post(&amp;beds);
+    return NULL;
+}
+
+int main() {
+    pthread_t t[4];
+    int id[4], i;
+    sem_init(&amp;beds, 0, 2);
+    pthread_mutex_init(&amp;lock, NULL);
+
+    for (i = 0; i &lt; 4; i++) {
+        id[i] = i + 1;
+        pthread_create(&amp;t[i], NULL, patient, &amp;id[i]);
+    }
+    for (i = 0; i &lt; 4; i++) {
+        pthread_join(t[i], NULL);
+    }
+    sem_destroy(&amp;beds);
+    pthread_mutex_destroy(&amp;lock);
+    return 0;
+}</code></pre>
+    </div>
+
+    <div class="explain">
+      <strong class="etitle">Line-by-Line Explanation</strong>
+      <ul>
+        <li><code>sem_init(&amp;beds, 0, 2);</code> — Starts semaphore at <code>2</code> beds (<code>0</code> = shared between threads).</li>
+        <li><code>sem_wait(&amp;beds);</code> — If <code>beds &gt; 0</code>, does <code>beds--</code> and enters. If <code>beds == 0</code>, thread sleeps until someone discharges.</li>
+        <li><b>Why BOTH semaphore AND mutex?</b> The semaphore caps active patients to 2; the mutex protects <code>inUse++</code> / <code>inUse--</code> so those 2 active patients don't race on <code>inUse</code>.</li>
+        <li><code>sleep(1);</code> is <b>outside</b> the mutex so other admitted patients can still update <code>inUse</code>.</li>
+        <li><code>sem_post(&amp;beds);</code> — Does <code>beds++</code> and wakes up a waiting patient.</li>
+      </ul>
+    </div>
   </section>
 
-  <section id="patterns">
-    <h2>3 Must-Know Synchronization Patterns</h2>
+  <section id="p2p">
+    <h2>5. Semaphore P2P / Turn Ordering (Thread A ↔ Thread B)</h2>
+    <p>When a CT asks two threads to alternate strictly (<b>Ping → Pong → Ping → Pong</b>, or <b>Odd → Even</b>, or <b>Step 1 → Step 2 → Step 3</b>), use <b>one semaphore per thread</b>. Give the first thread <code>1</code> and everyone else <code>0</code>!</p>
 
-    <h3>Pattern A: Limit <code>B</code> threads at once (Hospital Beds)</h3>
+    <div class="diagram">turnA starts at 1 ──▶ Thread A runs ──▶ sem_post(turnB)
+                                              │
+turnB starts at 0 ◀── Thread B runs ◀─────────┘
+         │
+         └──▶ sem_post(turnA) ──▶ wakes Thread A again!</div>
+
     <div class="code-box">
-      <span class="code-label">Slot Limiter</span>
+      <span class="code-label">sem_p2p_turn.c</span>
       <button class="copy-btn" type="button">Copy</button>
-      <pre><code>sem_wait(&amp;beds);
-pthread_mutex_lock(&amp;lock);
-inUse++;
-printf("Beds: %d\n", inUse);
-pthread_mutex_unlock(&amp;lock);
+      <pre><code>#include &lt;stdio.h&gt;
+#include &lt;pthread.h&gt;
+#include &lt;semaphore.h&gt;
 
-sleep(1);
+sem_t turnA, turnB;
 
-pthread_mutex_lock(&amp;lock);
-inUse--;
-pthread_mutex_unlock(&amp;lock);
-sem_post(&amp;beds);</code></pre>
+void* oddThread(void* arg) {
+    int i;
+    for (i = 1; i &lt;= 9; i += 2) {
+        sem_wait(&amp;turnA);
+        printf("%d\n", i);
+        sem_post(&amp;turnB);
+    }
+    return NULL;
+}
+
+void* evenThread(void* arg) {
+    int i;
+    for (i = 2; i &lt;= 10; i += 2) {
+        sem_wait(&amp;turnB);
+        printf("%d\n", i);
+        sem_post(&amp;turnA);
+    }
+    return NULL;
+}
+
+int main() {
+    pthread_t a, b;
+    sem_init(&amp;turnA, 0, 1);
+    sem_init(&amp;turnB, 0, 0);
+
+    pthread_create(&amp;a, NULL, oddThread, NULL);
+    pthread_create(&amp;b, NULL, evenThread, NULL);
+    pthread_join(a, NULL);
+    pthread_join(b, NULL);
+
+    sem_destroy(&amp;turnA);
+    sem_destroy(&amp;turnB);
+    return 0;
+}</code></pre>
     </div>
 
-    <h3>Pattern B: Enforce Strict Turn Order (Odd–Even / Ping–Pong)</h3>
-    <p>Start Thread A's semaphore at <code>1</code> and Thread B's semaphore at <code>0</code>:</p>
-    <div class="code-box">
-      <span class="code-label">Turn Order</span>
-      <button class="copy-btn" type="button">Copy</button>
-      <pre><code>sem_init(&amp;turnA, 0, 1);
-sem_init(&amp;turnB, 0, 0);
+    <div class="explain">
+      <strong class="etitle">Line-by-Line Explanation (Why It Always Prints 1, 2, 3, ..., 10)</strong>
+      <ul>
+        <li><code>sem_init(&amp;turnA, 0, 1);</code> &amp; <code>sem_init(&amp;turnB, 0, 0);</code> — Even if <code>evenThread</code> starts first on the CPU, <code>sem_wait(&amp;turnB)</code> sees <code>0</code> and immediately puts it to sleep.</li>
+        <li><code>oddThread</code> calls <code>sem_wait(&amp;turnA)</code> (drops <code>1 → 0</code>), prints <code>1</code>, then calls <code>sem_post(&amp;turnB)</code> (raises <code>turnB</code> to <code>1</code>), waking up <code>evenThread</code>!</li>
+        <li><code>evenThread</code> prints <code>2</code> and posts <code>turnA</code>, waking <code>oddThread</code> for <code>3</code>.</li>
+        <li><b>Works for 3+ threads too!</b> For A → B → C: init <code>sA=1, sB=0, sC=0</code>. A waits <code>sA</code> &amp; posts <code>sB</code>; B waits <code>sB</code> &amp; posts <code>sC</code>; C waits <code>sC</code> &amp; posts <code>sA</code>.</li>
+      </ul>
+    </div>
+  </section>
 
-// Thread A:              // Thread B:
-sem_wait(&amp;turnA);         sem_wait(&amp;turnB);
-printf("A\n");            printf("B\n");
-sem_post(&amp;turnB);         sem_post(&amp;turnA);</code></pre>
+  <section id="pc">
+    <h2>6. Producer–Consumer (2 Semaphores + 1 Mutex)</h2>
+    <p>Bounded buffer of size <code>S</code>. Producers add items, consumers take items.</p>
+
+    <div class="code-box">
+      <span class="code-label">producer_consumer.c</span>
+      <button class="copy-btn" type="button">Copy</button>
+      <pre><code>#include &lt;stdio.h&gt;
+#include &lt;pthread.h&gt;
+#include &lt;semaphore.h&gt;
+
+#define SIZE 5
+int buf[SIZE], in = 0, out = 0;
+sem_t empty, full;
+pthread_mutex_t lock;
+
+void* producer(void* arg) {
+    int i;
+    for (i = 1; i &lt;= 10; i++) {
+        sem_wait(&amp;empty);
+        pthread_mutex_lock(&amp;lock);
+        buf[in] = i;
+        printf("Produced: %d\n", i);
+        in = (in + 1) % SIZE;
+        pthread_mutex_unlock(&amp;lock);
+        sem_post(&amp;full);
+    }
+    return NULL;
+}
+
+void* consumer(void* arg) {
+    int i;
+    for (i = 1; i &lt;= 10; i++) {
+        sem_wait(&amp;full);
+        pthread_mutex_lock(&amp;lock);
+        int item = buf[out];
+        printf("Consumed: %d\n", item);
+        out = (out + 1) % SIZE;
+        pthread_mutex_unlock(&amp;lock);
+        sem_post(&amp;empty);
+    }
+    return NULL;
+}
+
+int main() {
+    pthread_t p, c;
+    sem_init(&amp;empty, 0, SIZE);
+    sem_init(&amp;full, 0, 0);
+    pthread_mutex_init(&amp;lock, NULL);
+
+    pthread_create(&amp;p, NULL, producer, NULL);
+    pthread_create(&amp;c, NULL, consumer, NULL);
+    pthread_join(p, NULL);
+    pthread_join(c, NULL);
+
+    sem_destroy(&amp;empty);
+    sem_destroy(&amp;full);
+    pthread_mutex_destroy(&amp;lock);
+    return 0;
+}</code></pre>
     </div>
 
-    <h3>Pattern C: Producer–Consumer (MEMORIZE THIS COLD)</h3>
-    <ul>
-      <li><code>empty</code> starts at <code>BUFFER_SIZE</code> (free slots)</li>
-      <li><code>full</code> starts at <code>0</code> (filled slots)</li>
-      <li><code>lock</code> (mutex) protects buffer / <code>in</code> / <code>out</code> / counters</li>
-    </ul>
+    <div class="explain">
+      <strong class="etitle">Line-by-Line Explanation</strong>
+      <ul>
+        <li><code>sem_init(&amp;empty, 0, SIZE);</code> — Starts at <code>5</code> (5 empty slots available).</li>
+        <li><code>sem_init(&amp;full, 0, 0);</code> — Starts at <code>0</code> (0 items ready to eat).</li>
+        <li><code>in = (in + 1) % SIZE;</code> &amp; <code>out = (out + 1) % SIZE;</code> — Circular buffer wrap-around (after index 4, goes back to 0).</li>
+        <li><b>Exact sandwich order:</b> <code>sem_wait</code> → <code>lock</code> → touch buffer → <code>unlock</code> → <code>sem_post</code>. Producer waits <code>empty</code> &amp; posts <code>full</code>; Consumer waits <code>full</code> &amp; posts <code>empty</code>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="tpipe">
+    <h2>7. Thread + Pipe Together (Just in Case!)</h2>
+    <p>Pipes also work between <b>two threads</b> in the same process (no <code>fork()</code> needed) because threads share the same file descriptor table! Do <b>NOT</b> close the other thread's end since both threads share the exact same descriptors.</p>
+
     <div class="code-box">
-      <span class="code-label">Producer – Consumer</span>
+      <span class="code-label">thread_pipe.c</span>
       <button class="copy-btn" type="button">Copy</button>
-      <pre><code>// PRODUCER                      // CONSUMER
-sem_wait(&amp;empty);                sem_wait(&amp;full);
-pthread_mutex_lock(&amp;lock);       pthread_mutex_lock(&amp;lock);
-  /* put item in buffer */         /* take item from buffer */
-pthread_mutex_unlock(&amp;lock);     pthread_mutex_unlock(&amp;lock);
-sem_post(&amp;full);                 sem_post(&amp;empty);</code></pre>
+      <pre><code>#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;pthread.h&gt;
+
+int fd[2];
+
+void* writer(void* arg) {
+    char msg[] = "Hello via pipe";
+    write(fd[1], msg, strlen(msg) + 1);
+    return NULL;
+}
+
+void* reader(void* arg) {
+    char buf[100];
+    read(fd[0], buf, sizeof(buf));
+    printf("Reader got: %s\n", buf);
+    return NULL;
+}
+
+int main() {
+    pthread_t t1, t2;
+    pipe(fd);
+
+    pthread_create(&amp;t1, NULL, writer, NULL);
+    pthread_create(&amp;t2, NULL, reader, NULL);
+    pthread_join(t1, NULL);
+    pthread_join(t2, NULL);
+
+    close(fd[0]);
+    close(fd[1]);
+    return 0;
+}</code></pre>
+    </div>
+
+    <div class="explain">
+      <strong class="etitle">Line-by-Line Explanation</strong>
+      <ul>
+        <li><code>int fd[2];</code> is global so both threads can see it.</li>
+        <li><code>pipe(fd);</code> is called in <code>main()</code> before creating threads.</li>
+        <li><code>reader</code> calls <code>read(fd[0], ...)</code> and automatically waits until <code>writer</code> calls <code>write(fd[1], ...)</code>.</li>
+        <li><b>Key difference from <code>fork()</code>:</b> Threads share the same file descriptors, so close <code>fd[0]</code> and <code>fd[1]</code> once at the end of <code>main()</code> — NOT inside the threads!</li>
+      </ul>
     </div>
   </section>
 
   <section id="traps">
-    <h2>Synchronization CT Traps (Teachers LOVE these!)</h2>
+    <h2>8. CT Traps (Teachers LOVE These!)</h2>
     <div class="callout">
-      <strong>5 Traps That Lose Easy Marks</strong>
-      1. <b>Lock BEFORE <code>sem_wait</code> = INSTANT DEADLOCK.</b> If you lock <code>lock</code> first and then sleep on <code>sem_wait(&amp;empty)</code>, no consumer can grab <code>lock</code> to wake you. <b>Always <code>sem_wait</code> first, then <code>pthread_mutex_lock</code>.</b><br>
-      2. <b>Passing <code>&amp;i</code> to <code>pthread_create</code>:</b> <code>pthread_create(&amp;t[i], NULL, fn, &amp;i)</code> is a race condition! Always store <code>id[i] = i + 1;</code> and pass <code>&amp;id[i]</code>.<br>
-      3. <b>Forgetting <code>pthread_join</code>:</b> When <code>main()</code> returns, the whole process dies and kills unfinished threads.<br>
-      4. <b>Condition variable:</b> Always use <code>while (full == 0)</code> (NOT <code>if</code>) around <code>pthread_cond_wait(&amp;cond, &amp;lock);</code>.<br>
-      5. <b>Compile command:</b> <code>gcc file.c -o prog -lpthread</code> (don't forget <code>-lpthread</code>!).
+      <strong>6 Traps That Lose Easy Marks</strong>
+      1. <b>Lock BEFORE <code>sem_wait</code> = INSTANT DEADLOCK.</b> Always call <code>sem_wait</code> first, then <code>pthread_mutex_lock</code>.<br>
+      2. <b>Forgetting <code>close(p[1])</code> in parent/reader:</b> <code>read()</code> hangs forever waiting for EOF.<br>
+      3. <b>Passing <code>&amp;i</code> to <code>pthread_create</code>:</b> Race condition! Always pass <code>&amp;id[i]</code>.<br>
+      4. <b>Forgetting <code>return 0;</code> in a <code>fork()</code> loop child:</b> Fork bomb.<br>
+      5. <b>Breaking out of a loop while holding a mutex:</b> Always unlock BEFORE <code>break</code> / <code>return</code>.<br>
+      6. <b>Compile command:</b> <code>gcc file.c -o prog -lpthread</code>
     </div>
   </section>
 
   <section id="selftest">
-    <h2>30-Second Self-Test</h2>
-    <p>Answer in your head first, then tap to check:</p>
-
+    <h2>9. 30-Second Self-Test</h2>
     <details>
       <summary>1. In Producer–Consumer with buffer size <code>5</code>, what do <code>empty</code> and <code>full</code> initialize to?</summary>
-      <p><code>empty = 5</code> (5 free slots), <code>full = 0</code> (0 items ready).</p>
+      <p><code>empty = 5</code> (free slots), <code>full = 0</code> (filled slots).</p>
     </details>
-
     <details>
       <summary>2. Why does locking a mutex BEFORE <code>sem_wait</code> cause a deadlock?</summary>
-      <p>If the semaphore is <code>0</code>, the thread sleeps while still holding the mutex. No other thread can acquire the mutex to update the buffer and call <code>sem_post</code>, so both threads hang forever.</p>
+      <p>If the semaphore is <code>0</code>, the thread sleeps while holding the mutex. No other thread can lock the mutex to free/fill a slot and call <code>sem_post</code>.</p>
     </details>
-
     <details>
-      <summary>3. If <code>fork()</code> is called 3 times in a row with no <code>if</code>, how many processes exist?</summary>
-      <p><b>8 processes</b> (2<sup>3</sup> = 8).</p>
+      <summary>3. For 3 threads to print A → B → C in strict order, what are the initial semaphore values?</summary>
+      <p><code>sA = 1</code>, <code>sB = 0</code>, <code>sC = 0</code>. Each thread waits on its own semaphore and posts the next one.</p>
     </details>
-
     <details>
-      <summary>4. In a pipe, which index is read (<code>0</code> or <code>1</code>), and what happens if the parent forgets to <code>close(p[1])</code> before reading?</summary>
-      <p><code>0</code> is read (<code>1</code> is write). If the parent forgets <code>close(p[1])</code>, its own write end stays open so <code>read()</code> never sees EOF and hangs forever.</p>
+      <summary>4. In a 2-way pipe (<code>p2c</code>, <code>c2p</code>), which two ends does the Child close?</summary>
+      <p><code>p2c[1]</code> (child only reads <code>p2c</code>) and <code>c2p[0]</code> (child only writes <code>c2p</code>).</p>
     </details>
   </section>
 </main>
