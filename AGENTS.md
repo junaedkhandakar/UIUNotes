@@ -17,10 +17,11 @@ DataMining/*.html                Data Mining notes
 Mad/index.html                   "Junaed's Notes" — MAD hub, links to 5 notes
 Mad/*.html                       the five MAD notes
 Os lab/*.html                    OS Lab notes
-Vector/index.html                MATH 2201 Vector note
+Vector/index.html                MATH 2201 Vector hub, links to 2 notes
+Vector/*.html                    Vector notes
 ```
 
-`Mad/index.html` and `DataMining/index.html` are hub pages: the homepage shows a
+`Mad/index.html`, `DataMining/index.html`, and `Vector/index.html` are hub pages: the homepage shows a
 single card per subject, and each hub lists its individual notes. The notes' own
 `← Home` link points back at their hub.
 
