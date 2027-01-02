@@ -1,4 +1,4 @@
-const CACHE_NAME = 'uiunotes-v1';
+const CACHE_NAME = 'uiunotes-v2';
 
 const PRECACHE_URLS = [
   './',
@@ -17,7 +17,9 @@ const PRECACHE_URLS = [
   './Os%20lab/ct_cheatsheet.html',
   './Os%20lab/teachmid.html',
   './Os%20lab/IPC%20and%20Concurrency%20Study%20Notes.html',
-  './Vector/index.html'
+  './Vector/index.html',
+  './Vector/mid_solve.html',
+  './Vector/vector_calculus_ct_notes.html'
 ];
 
 self.addEventListener('install', event => {
